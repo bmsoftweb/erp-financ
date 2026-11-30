@@ -78,7 +78,7 @@ export const rotaPublica =
     }
   };
 
-function responderErro(res: Response, e: any) {
+export function responderErro(res: Response, e: any) {
   if (res.headersSent) return;
   if (e instanceof ErroHttp) return void res.status(e.status).json({ error: e.message, codigo: e.codigo });
   if (e?.code === 'ER_ROW_IS_REFERENCED_2') return void res.status(409).json({ error: 'Registro em uso por outro cadastro: não pode ser excluído.' });

@@ -6,6 +6,7 @@ import { INPUT_CLASS } from '@/components/FormCrm';
 import { api, dataBr, docBr, moeda } from '@/lib/api';
 import { Etiqueta, NOME_LADO, STATUS_PARCELA, type Lado } from '@/lib/financ';
 import { Anexos } from './Anexos';
+import { useCaixaRestrito } from '@/components/LayoutApp';
 
 const TH = 'px-2 py-1.5 text-[11px] font-semibold text-stone-500 dark:text-stone-400 border-b border-stone-200 dark:border-stone-800';
 const TD = 'px-2 py-1.5 text-xs border-b border-stone-100 dark:border-stone-800';
@@ -21,6 +22,7 @@ const Secao = ({ titulo, children }: { titulo: string; children: React.ReactNode
 /** Título com parcelas, rateio, baixas (estorno), anexos e histórico (fin_auditoria) */
 export function TituloDetalhe({ lado, tituloId, onFechar, onMudou }: { lado: Lado; tituloId: number; onFechar: () => void; onMudou: (msg: string) => void }) {
   const [d, setD] = useState<any>(null);
+  const restrito = useCaixaRestrito();
   const [erro, setErro] = useState('');
   const [estornar, setEstornar] = useState<any>(null);
   const [cancelar, setCancelar] = useState(false);
@@ -60,7 +62,7 @@ export function TituloDetalhe({ lado, tituloId, onFechar, onMudou }: { lado: Lad
       subtitulo={t && `${docBr(t.cpf_cnpj)} · ${t.numero_documento ?? `Título ${t.id}`} · emissão ${dataBr(t.data_emissao)} · competência ${dataBr(t.data_competencia)} · origem ${t.origem} · ${t.status}`}
       largura="max-w-5xl"
       onFechar={onFechar}
-      rodapeExtra={t && t.status !== 'cancelado' && (
+      rodapeExtra={t && t.status !== 'cancelado' && (!restrito || t.origem === 'renegociacao') && (
         <button type="button" onClick={() => (setMotivo(''), setCancelar(true))} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-rose-700 border border-rose-200 bg-rose-50 hover:bg-rose-100 dark:text-rose-300 dark:border-rose-900 dark:bg-rose-950/40 cursor-pointer">
           <Ban className="w-4 h-4" /> {t.origem === 'renegociacao' ? 'Desfazer renegociação' : 'Cancelar título'}
         </button>
@@ -141,7 +143,7 @@ export function TituloDetalhe({ lado, tituloId, onFechar, onMudou }: { lado: Lad
           </Secao>
 
           <Secao titulo="Anexos">
-            <Anexos lado={lado} tituloId={tituloId} empresaId={Number(t.empresa_id)} onMudou={() => void carregar()} />
+            <Anexos lado={lado} tituloId={tituloId} empresaId={Number(t.empresa_id)} somenteLeitura={restrito} onMudou={() => void carregar()} />
           </Secao>
 
           <Secao titulo="Histórico">

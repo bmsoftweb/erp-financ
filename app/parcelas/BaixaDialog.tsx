@@ -6,6 +6,7 @@ import { DateField } from '@/components/DateField';
 import { Toggle } from '@/components/Toggle';
 import { api, dataBr, hojeIso, moeda } from '@/lib/api';
 import { NOME_LADO, type Apoio, type Lado } from '@/lib/financ';
+import { useCaixaDoComputador, useCaixaRestrito } from '@/components/LayoutApp';
 
 interface Simulacao {
   diasAtraso: number; saldoAntes: string; multaDevida: string; jurosDevidos: string; totalDevido: string; fator: string;
@@ -21,7 +22,10 @@ export function BaixaDialog({ lado, parcela, apoio, onFechar, onBaixada }: { lad
   const n = NOME_LADO[lado];
   const [dataPag, setDataPag] = useState(hojeIso());
   const [dataConta, setDataConta] = useState(hojeIso());
-  const [conta, setConta] = useState<number | ''>(parcela.conta_financeira_id ?? apoio.contas[0]?.id ?? '');
+  const restrito = useCaixaRestrito();
+  const [terminal] = useCaixaDoComputador();
+  // Computador de caixa: o dinheiro entra no caixa dele (o operador não troca); operador sem caixa vinculado não baixa
+  const [conta, setConta] = useState<number | ''>(terminal ?? (restrito ? '' : parcela.conta_financeira_id ?? apoio.contas[0]?.id ?? ''));
   const [forma, setForma] = useState<number | ''>(parcela.forma_pagamento_id ?? '');
   const [pago, setPago] = useState('');
   const [principal, setPrincipal] = useState('');
@@ -63,14 +67,15 @@ export function BaixaDialog({ lado, parcela, apoio, onFechar, onBaixada }: { lad
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataPag, pago, principal, dispensa, informados, multaInf, jurosInf]);
 
-  // A data da conta acompanha a do pagamento + D+n da forma (boleto D+1, cartão D+30)
+  // A data da conta acompanha a do pagamento + D+n da forma (boleto D+1, cartão D+30); em conta caixa, o próprio dia
+  const emCaixa = apoio.contas.find((c) => c.id === conta)?.tipo === 'caixa';
   useEffect(() => {
     const f = apoio.formas.find((x) => x.id === forma);
     const [y, m, d] = dataPag.split('-').map(Number);
     if (!y) return;
-    const dt = new Date(y, m - 1, d + Number(lado === 'receber' ? f?.dias_credito ?? 0 : 0));
+    const dt = new Date(y, m - 1, d + Number(lado === 'receber' && !emCaixa ? f?.dias_credito ?? 0 : 0));
     setDataConta(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`);
-  }, [dataPag, forma, apoio.formas, lado]);
+  }, [dataPag, forma, apoio.formas, lado, emCaixa]);
 
   const baixar = async () => {
     const r = await api(`/api/financ/${lado}/parcelas/${parcela.id}/baixas`, 'POST', {
@@ -117,8 +122,8 @@ export function BaixaDialog({ lado, parcela, apoio, onFechar, onBaixada }: { lad
             </Campo>
           )}
           {!usarCredito && (
-            <Campo rotulo="Conta financeira" span={credito > 0 ? 2 : 4}>
-              <select required value={conta} onChange={(e) => setConta(e.target.value ? Number(e.target.value) : '')} className={INPUT_CLASS}>
+            <Campo rotulo="Conta financeira" span={credito > 0 ? 2 : 4} dica={restrito ? (terminal ? 'Caixa deste computador' : 'Computador sem caixa vinculado: peça ao administrador') : undefined}>
+              <select required disabled={restrito} value={conta} onChange={(e) => setConta(e.target.value ? Number(e.target.value) : '')} className={INPUT_CLASS}>
                 <option value="">Escolha a conta…</option>
                 {apoio.contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
               </select>

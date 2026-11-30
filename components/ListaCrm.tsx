@@ -23,6 +23,9 @@ export interface ColunaLista<T> {
   render?: (linha: T) => React.ReactNode;
   /** Largura inicial em px (modo manual sem largura gravada) */
   largura?: number;
+  /** Coluna de marcar (toggle): presa à esquerda, logo depois do indicador, e fora da exportação.
+   *  ponytail: left fixo em 30px, então só uma por lista; somar as larguras se um dia precisar de duas */
+  fixa?: boolean;
 }
 
 type Modo = 'manual' | 'ajustar' | 'melhor';
@@ -180,12 +183,12 @@ export function ListaCrm<T>({ id, colunas, linhas: linhasOrigem, chave, ordenave
   const ordenadas = (() => {
     const mapa = new Map(colunas.map((c) => [c.key, c]));
     const ordem = [...prefs.ordem.filter((k) => mapa.has(k)), ...colunas.map((c) => c.key).filter((k) => !prefs.ordem.includes(k))];
-    return ordem.map((k) => mapa.get(k)!).filter((c) => !prefs.visiveis || prefs.visiveis.includes(c.key));
+    return ordem.map((k) => mapa.get(k)!).filter((c) => !prefs.visiveis || prefs.visiveis.includes(c.key)).sort((a, b) => Number(!!b.fixa) - Number(!!a.fixa));
   })();
 
   /** Exportação (Excel/PDF): colunas visíveis na ordem da tela; texto do render quando ele é texto, senão o valor cru */
   const paraExportar = (): ColunaExport[] =>
-    ordenadas.filter((c) => c.label).map((c) => ({
+    ordenadas.filter((c) => c.label && !c.fixa).map((c) => ({
       label: c.label, alinhar: c.alinhar,
       texto: (l: any) => {
         const v = c.render ? c.render(l) : l[c.key];
@@ -431,12 +434,12 @@ export function ListaCrm<T>({ id, colunas, linhas: linhasOrigem, chave, ordenave
               <th
                 key={c.key}
                 data-col={c.key}
-                draggable
+                draggable={!c.fixa}
                 onDragStart={() => (arrastada.current = c.key)}
                 onDragOver={(e) => arrastada.current && e.preventDefault()}
                 onDrop={() => soltarColuna(c.key)}
                 style={largura(c)}
-                className={`relative px-3 py-2.5 text-center font-semibold text-stone-600 dark:text-stone-300 whitespace-nowrap select-none border-b border-r border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 overflow-hidden text-ellipsis ${bR.includes('transparent') ? '' : ''}`}
+                className={`${c.fixa ? 'sticky left-[30px] z-20' : 'relative'} px-3 py-2.5 text-center font-semibold text-stone-600 dark:text-stone-300 whitespace-nowrap select-none border-b border-r border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 overflow-hidden text-ellipsis ${bR.includes('transparent') ? '' : ''}`}
               >
                 <span onClick={() => ordenar(c.key)} className={ordenavel || onOrdenar ? 'cursor-pointer' : ''}>
                   {c.label}
@@ -477,7 +480,8 @@ export function ListaCrm<T>({ id, colunas, linhas: linhasOrigem, chave, ordenave
                   data-sel={sel || undefined}
                   onClick={() => (setSelecionada(k), onClique?.(l))}
                   onDoubleClick={() => onEditar?.(l)}
-                  className={`group cursor-default transition-colors ${sel ? 'bg-blue-50 dark:bg-blue-950/30' : 'bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800/60'}`}
+                  className={`group cursor-default transition-colors ${sel ? 'bg-blue-50 dark:bg-[#1b1d29]' : 'bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-[#24201f]'}`}
+                  /* escuro: cores opacas (blue-950/30 e stone-800/60 sobre stone-900); as colunas fixas herdam o fundo e, translúcido, o texto rolado por baixo aparecia */
                 >
                   <td className={`sticky left-0 z-[5] w-[30px] min-w-[30px] max-w-[30px] px-0 text-center align-middle bg-inherit border-r border-stone-200 dark:border-stone-800 ${bB}`}>
                     {exp ? (
@@ -489,7 +493,7 @@ export function ListaCrm<T>({ id, colunas, linhas: linhasOrigem, chave, ordenave
                     )}
                   </td>
                   {ordenadas.map((c) => (
-                    <td key={c.key} style={largura(c)} className={`px-3 py-[7.5px] overflow-hidden text-ellipsis whitespace-nowrap text-stone-800 dark:text-stone-200 ${alinhaTd(c.alinhar)} ${bB} ${bR}`}>
+                    <td key={c.key} style={largura(c)} className={`${c.fixa ? 'sticky left-[30px] z-[5] bg-inherit' : ''} px-3 py-[7.5px] overflow-hidden text-ellipsis whitespace-nowrap text-stone-800 dark:text-stone-200 ${alinhaTd(c.alinhar)} ${bB} ${bR}`}>
                       {c.render ? c.render(l) : String((l as any)[c.key] ?? '')}
                     </td>
                   ))}
@@ -526,7 +530,7 @@ export function ListaCrm<T>({ id, colunas, linhas: linhasOrigem, chave, ordenave
             <tr>
               <td className="sticky left-0 z-20 w-[30px] min-w-[30px] max-w-[30px] border-t border-r border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950" />
               {ordenadas.map((c) => (
-                <td key={c.key} className={`px-3 py-2 text-[11px] font-bold border-t border-r border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 text-stone-800 dark:text-stone-100 ${alinhaTd(c.alinhar)}`}>
+                <td key={c.key} className={`${c.fixa ? 'sticky left-[30px] z-20' : ''} px-3 py-2 text-[11px] font-bold border-t border-r border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 text-stone-800 dark:text-stone-100 ${alinhaTd(c.alinhar)}`}>
                   {rodape(c.key)}
                 </td>
               ))}

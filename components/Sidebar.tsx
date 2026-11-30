@@ -14,6 +14,9 @@ const CHAVE_RECOLHIDO = 'financ_menu_recolhido';
 
 type Item = { name: string; icon: LucideIcon; href: string };
 
+/** Telas do operador de caixa (permissão operador_caixa) */
+export const TELAS_CAIXA = ['/caixa', '/receber'];
+
 // Mesmo desenho do crmWeb: grupos com título e opções soltas
 const GRUPOS: { titulo: string; itens: Item[] }[] = [
   {
@@ -54,9 +57,11 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
 
 interface SidebarProps {
   userName: string;
+  /** Operador de caixa: menu só com Caixa e Contas a receber */
+  restrito?: boolean;
 }
 
-export default function Sidebar({ userName }: SidebarProps) {
+export default function Sidebar({ userName, restrito }: SidebarProps) {
   const [mobileAberto, setMobileAberto] = useState(false);
   // Desktop: recolhido (só os ícones), lembrado neste navegador
   const [recolhido, setRecolhido] = useState(() => {
@@ -117,7 +122,7 @@ export default function Sidebar({ userName }: SidebarProps) {
 
       {/* Navegação */}
       <div className="flex-1 overflow-y-auto py-4">
-        {GRUPOS.map((g, i) => (
+        {(restrito ? GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((x) => TELAS_CAIXA.includes(x.href)) })).filter((g) => g.itens.length) : GRUPOS).map((g, i) => (
           <div key={g.titulo} className={i ? 'pt-3' : ''}>
             {rec ? (
               i ? <div className="mx-4 mb-2 border-t border-stone-200 dark:border-stone-800" /> : null

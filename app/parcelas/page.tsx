@@ -4,6 +4,7 @@ import { ArrowLeftRight, CalendarClock, CalendarDays, FileText, HandCoins, Hands
 import { useRefreshDaTela } from '@/components/LayoutApp';
 import { ListaCrm } from '@/components/ListaCrm';
 import { BotaoAcao, Vazio } from '@/components/MenuAcoes';
+import { useCaixaDoComputador, useCaixaRestrito } from '@/components/LayoutApp';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { AvisoErro } from '@/components/AvisoErro';
 import { DateField } from '@/components/DateField';
@@ -46,6 +47,7 @@ export default function ParcelasPage({ lado }: { lado: Lado }) {
   const [agenda, setAgenda] = useState(false);
   const [erro, setErro] = useState('');
   const [ok, setOk] = useState('');
+  const restrito = useCaixaRestrito();
 
   const carregar = useCallback(async () => {
     try {
@@ -89,7 +91,7 @@ export default function ParcelasPage({ lado }: { lado: Lado }) {
     );
   }
 
-  const coluna = (key: string) => (key === 'saldo' ? moeda(somar(linhas.map((l) => l.saldo))) : key === 'total_dia' ? moeda(somar(linhas.map((l) => l.total_dia))) : key === 'valor_original' ? moeda(somar(linhas.map((l) => l.valor_original))) : null);
+  const coluna = (key: string) => (key === 'saldo' ? moeda(somar(linhas.map((l) => l.saldo))) : key === 'total_dia' ? moeda(somar(linhas.map((l) => l.total_dia))) : key === 'juros_dia' ? moeda(somar(linhas.map((l) => l.juros_dia))) : key === 'baixado' ? moeda(somar(linhas.map((l) => l.baixado))) : key === 'valor_original' ? moeda(somar(linhas.map((l) => l.valor_original))) : null);
 
   return (
     <div className="flex-1 flex flex-col min-h-0 min-w-0">
@@ -102,7 +104,7 @@ export default function ParcelasPage({ lado }: { lado: Lado }) {
         linhas={linhas}
         carregando={carregando}
         chave={(r) => r.id}
-        onNovo={() => setNovo(true)}
+        onNovo={restrito ? undefined : () => setNovo(true)}
         rotuloNovo="Novo título"
         vazio="Nenhuma parcela nesta situação."
         rodape={coluna}
@@ -113,7 +115,7 @@ export default function ParcelasPage({ lado }: { lado: Lado }) {
                 <CalendarDays className="w-4 h-4" /> Agenda
               </button>
             )}
-            <select value={situacao} onChange={(e) => setSituacao(e.target.value)} className={`${INPUT_CLASS} w-48`} title="Situação">
+            <select value={situacao} onChange={(e) => setSituacao(e.target.value)} className={`${INPUT_CLASS} !w-48`} title="Situação">
               {SITUACOES.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
               {lado === 'pagar' && <option value="aprovar">Aguardando aprovação</option>}
             </select>
@@ -129,7 +131,7 @@ export default function ParcelasPage({ lado }: { lado: Lado }) {
                 <Handshake className="w-4 h-4" /> Renegociar {selecionadas.length}
               </button>
             )}
-            {selecionadas.length === 1 && (
+            {selecionadas.length === 1 && !restrito && (
               <button type="button" onClick={() => setCompensar(true)} title="Compensar" data-dica-desc={`Baixa contra uma parcela ${lado === 'receber' ? 'a pagar' : 'a receber'} da mesma pessoa, sem conta financeira`} className={`${BOTAO} text-stone-700 border border-stone-300 hover:bg-stone-100 dark:text-stone-200 dark:border-stone-700 dark:hover:bg-stone-800`}>
                 <ArrowLeftRight className="w-4 h-4" /> Compensar
               </button>
@@ -137,15 +139,17 @@ export default function ParcelasPage({ lado }: { lado: Lado }) {
           </div>
         )}
         colunas={[
-          { key: 'marcar', label: '', largura: 34, alinhar: 'centro', render: (r) => (podeBaixar(r) ? <span onClick={(e) => e.stopPropagation()}><Toggle size="sm" checked={marcadas.has(r.id)} onChange={() => alternar(r.id)} title="Incluir na baixa em lote" /></span> : null) },
+          { key: 'marcar', label: 'Baixar', largura: 96, fixa: true, alinhar: 'centro', render: (r) => (podeBaixar(r) ? <span onClick={(e) => e.stopPropagation()}><Toggle size="sm" checked={marcadas.has(r.id)} onChange={() => alternar(r.id)} title="Incluir na baixa em lote" /></span> : null) },
           { key: 'vencimento', label: 'Vencimento', alinhar: 'centro', largura: 96, render: (r) => dataBr(r.vencimento) },
           { key: 'pessoa_nome', label: n.pessoa, largura: 240 },
           { key: 'cpf_cnpj', label: 'CPF/CNPJ', largura: 140, render: (r) => docBr(r.cpf_cnpj) },
           { key: 'numero_documento', label: 'Documento', largura: 130, render: (r) => r.documento || r.numero_documento || '' },
           { key: 'parcela', label: 'Parc.', alinhar: 'centro', largura: 60, render: (r) => `${r.numero}/${r.total_parcelas}` },
           { key: 'valor_original', label: 'Valor', alinhar: 'numero', largura: 110, render: (r) => moeda(r.valor_original) },
+          { key: 'baixado', label: 'Já Baixado', alinhar: 'numero', largura: 110, render: (r) => (Number(r.baixado) ? moeda(r.baixado) : '') },
           { key: 'saldo', label: 'Saldo', alinhar: 'numero', largura: 110, render: (r) => moeda(r.saldo) },
           { key: 'dias_atraso', label: 'Atraso', alinhar: 'numero', largura: 70, render: (r) => (r.dias_atraso ? <span className="text-rose-600 font-semibold">{r.dias_atraso}</span> : '') },
+          { key: 'juros_dia', label: 'Juros', alinhar: 'numero', largura: 90, render: (r) => (abertas(r) && Number(r.juros_dia) ? moeda(r.juros_dia) : '') },
           { key: 'total_dia', label: 'Total do dia', alinhar: 'numero', largura: 110, render: (r) => (abertas(r) ? moeda(r.total_dia) : '') },
           { key: 'forma_nome', label: 'Forma', largura: 120, render: (r) => r.forma_nome ?? r.forma_pagamento ?? '' },
           { key: 'historico', label: 'Histórico', largura: 200 },
@@ -225,7 +229,9 @@ export default function ParcelasPage({ lado }: { lado: Lado }) {
 function LoteDialog({ lado, parcelas, apoio, onFechar, onFeito }: { lado: Lado; parcelas: any[]; apoio: Apoio; onFechar: () => void; onFeito: (m: string) => void }) {
   const devido = somar(parcelas.map((p) => p.total_dia));
   const [data, setData] = useState(hojeIso());
-  const [conta, setConta] = useState<number | ''>(apoio.contas[0]?.id ?? '');
+  const restrito = useCaixaRestrito();
+  const [terminal] = useCaixaDoComputador();
+  const [conta, setConta] = useState<number | ''>(terminal ?? (restrito ? '' : apoio.contas[0]?.id ?? ''));
   const [forma, setForma] = useState<number | ''>('');
   const [valor, setValor] = useState(devido.toFixed(2));
   const [obs, setObs] = useState('');
@@ -246,8 +252,8 @@ function LoteDialog({ lado, parcelas, apoio, onFechar, onFeito }: { lado: Lado; 
       <GradeCampos>
         <Campo rotulo="Data do pagamento" span={2}><DateField required value={data} onChange={setData} /></Campo>
         <Campo rotulo={NOME_LADO[lado].pago} span={2} dica="Encargos recalculados na data do pagamento"><NumberField required scale={2} value={valor} onChange={setValor} className={INPUT_CLASS} /></Campo>
-        <Campo rotulo="Conta financeira" span={2}>
-          <select required value={conta} onChange={(e) => setConta(e.target.value ? Number(e.target.value) : '')} className={INPUT_CLASS}>
+        <Campo rotulo="Conta financeira" span={2} dica={restrito ? (terminal ? 'Caixa deste computador' : 'Computador sem caixa vinculado: peça ao administrador') : undefined}>
+          <select required disabled={restrito} value={conta} onChange={(e) => setConta(e.target.value ? Number(e.target.value) : '')} className={INPUT_CLASS}>
             <option value="">Escolha a conta…</option>
             {apoio.contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
           </select>

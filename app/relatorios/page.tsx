@@ -143,11 +143,11 @@ export default function RelatoriosPage() {
         colunas={colunas}
         barraExtra={(
           <div className="flex flex-wrap items-center gap-2">
-            <select value={rel} onChange={(e) => setRel(e.target.value as Rel)} className={`${INPUT_CLASS} w-60`} title="Relatório">
+            <select value={rel} onChange={(e) => setRel(e.target.value as Rel)} className={`${INPUT_CLASS} !w-60`} title="Relatório">
               {Object.entries(RELATORIOS).map(([k, v]) => <option key={k} value={k}>{v.nome}</option>)}
             </select>
             {cfg.lado && (
-              <select value={lado} onChange={(e) => (setLado(e.target.value as any), setPessoa(null))} className={`${INPUT_CLASS} w-36`} title="Lado">
+              <select value={lado} onChange={(e) => (setLado(e.target.value as any), setPessoa(null))} className={`${INPUT_CLASS} !w-36`} title="Lado">
                 <option value="receber">A receber</option>
                 <option value="pagar">A pagar</option>
               </select>
@@ -155,7 +155,7 @@ export default function RelatoriosPage() {
             {cfg.periodo && <div className="w-36" title="De"><DateField value={de} onChange={setDe} placeholder="De" /></div>}
             <div className="w-36" title={cfg.periodo ? 'Até' : 'Posição em'}><DateField value={ate} onChange={setAte} placeholder={cfg.periodo ? 'até' : 'Posição em'} /></div>
             {rel.startsWith('dre') && (
-              <select value={centro} onChange={(e) => setCentro(e.target.value ? Number(e.target.value) : '')} className={`${INPUT_CLASS} w-52`} title="Centro de custo">
+              <select value={centro} onChange={(e) => setCentro(e.target.value ? Number(e.target.value) : '')} className={`${INPUT_CLASS} !w-52`} title="Centro de custo">
                 <option value="">Todos os centros</option>
                 {apoio?.centros.filter((c) => Number(c.analitico)).map((c) => <option key={c.id} value={c.id}>{c.codigo} {c.descricao}</option>)}
               </select>

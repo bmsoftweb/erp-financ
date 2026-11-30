@@ -113,11 +113,11 @@ export default function ConciliacaoPage() {
   return (
     <div className="flex-1 flex flex-col min-h-0 min-w-0 p-3 gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select value={conta} onChange={(e) => setConta(e.target.value ? Number(e.target.value) : '')} className={`${INPUT_CLASS} w-56`} title="Conta financeira ligada ao BMBancos">
+        <select value={conta} onChange={(e) => setConta(e.target.value ? Number(e.target.value) : '')} className={`${INPUT_CLASS} !w-56`} title="Conta financeira ligada ao BMBancos">
           <option value="">Escolha a conta…</option>
           {contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
         </select>
-        <select value={aba} onChange={(e) => setAba(e.target.value as any)} className={`${INPUT_CLASS} w-40`} title="Mostrar">
+        <select value={aba} onChange={(e) => setAba(e.target.value as any)} className={`${INPUT_CLASS} !w-40`} title="Mostrar">
           <option value="pendentes">Pendentes</option>
           <option value="conciliados">Conciliados</option>
         </select>
@@ -161,7 +161,7 @@ export default function ConciliacaoPage() {
             vazio="Nenhuma linha pendente no extrato (importe o OFX no BMBancos)."
             onClique={(r) => setME((s) => alternar(s, r.id))}
             colunas={[
-              { key: 'marcar', label: '', largura: 34, alinhar: 'centro', render: (r) => <span onClick={(e) => e.stopPropagation()}><Toggle size="sm" checked={mE.has(r.id)} onChange={() => setME((s) => alternar(s, r.id))} title="Marcar" /></span> },
+              { key: 'marcar', label: 'Marcar', largura: 96, fixa: true, alinhar: 'centro', render: (r) => <span onClick={(e) => e.stopPropagation()}><Toggle size="sm" checked={mE.has(r.id)} onChange={() => setME((s) => alternar(s, r.id))} title="Marcar" /></span> },
               { key: 'sug', label: 'Sug.', largura: 44, alinhar: 'centro', render: (r) => chip(sugE.get(r.id)) },
               { key: 'data', label: 'Data', alinhar: 'centro', largura: 88, render: (r) => dataBr(r.data) },
               { key: 'valor', label: 'Valor', alinhar: 'numero', largura: 100, render: (r) => valorCel(r.valor) },
@@ -179,7 +179,7 @@ export default function ConciliacaoPage() {
             vazio="Nenhum movimento sem conciliação nesta conta."
             onClique={(r) => setMM((s) => alternar(s, r.id))}
             colunas={[
-              { key: 'marcar', label: '', largura: 34, alinhar: 'centro', render: (r) => <span onClick={(e) => e.stopPropagation()}><Toggle size="sm" checked={mM.has(r.id)} onChange={() => setMM((s) => alternar(s, r.id))} title="Marcar" /></span> },
+              { key: 'marcar', label: 'Marcar', largura: 96, fixa: true, alinhar: 'centro', render: (r) => <span onClick={(e) => e.stopPropagation()}><Toggle size="sm" checked={mM.has(r.id)} onChange={() => setMM((s) => alternar(s, r.id))} title="Marcar" /></span> },
               { key: 'sug', label: 'Sug.', largura: 44, alinhar: 'centro', render: (r) => chip(sugM.get(r.id)) },
               { key: 'data', label: 'Data', alinhar: 'centro', largura: 88, render: (r) => dataBr(r.data) },
               { key: 'valor', label: 'Valor', alinhar: 'numero', largura: 100, render: (r) => valorCel(r.valor) },

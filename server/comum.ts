@@ -66,6 +66,7 @@ export const PERMISSOES = {
   movimentar: { recurso: 'movimentos', acao: 'CRIAR', nome: 'Lançamento direto, transferência e caixa' },
   conciliar: { recurso: 'conciliacao', acao: 'CRIAR', nome: 'Conciliar extrato' },
   cobrar: { recurso: 'cobranca', acao: 'CRIAR', nome: 'Régua de cobrança e envio de mensagens' },
+  operador_caixa: { recurso: 'operador_caixa', acao: 'VISUALIZAR', nome: 'Operador de caixa: vê só Caixa e Contas a receber' },
 } as const;
 export type Permissao = keyof typeof PERMISSOES;
 
@@ -84,6 +85,27 @@ export async function pode(s: SessionData, chave: Permissao): Promise<boolean> {
   );
   return r.length > 0;
 }
+
+/** Operador de caixa: perfil com a permissão operador_caixa (admin/super nunca ficam restritos) */
+export const caixaRestrito = async (s: SessionData) => !ehAdmin(s) && (await pode(s, 'operador_caixa'));
+
+/**
+ * O que o operador de caixa pode chamar em /api/financ: caixa, receber (consulta, baixa, lote, estorno, prorrogar),
+ * renegociação, cobrança (boleto, Pix, cartão, mensagens) e os cadastros que essas telas leem. O resto é 403.
+ */
+const ROTAS_CAIXA: [string, RegExp][] = [
+  ['GET', /^\/receber\/(parcelas|titulos\/\d+(\/anexos)?|parcelas\/\d+\/cobrancas)$/],
+  ['GET', /^\/caixa\/(sessoes(\/\d+)?|terminal)$/],
+  ['GET', /^\/pessoas\/\d+\/(situacao|cobranca)$/],
+  ['GET', /^\/(contas-financeiras|formas-pagamento|plano-contas|centros-custo|cobranca\/envios|cobranca\/modelos|boletos\/\d+\/pdf)$/],
+  ['POST', /^\/receber\/parcelas\/\d+\/(simular-baixa|baixas|prorrogar|mensagem|boleto|pix)$/],
+  ['POST', /^\/receber\/baixas\/(lote|\d+\/estornar)$/],
+  ['POST', /^\/renegociacoes(\/simular|\/\d+\/desfazer)?$/],
+  ['POST', /^\/(pix\/\d+\/consultar|cobranca\/previa|cartao\/transacoes)$/],
+  ['POST', /^\/caixa\/sessoes(\/\d+\/(suprimento|sangria|fechar))?$/],
+  ['PUT', /^\/pessoas\/\d+\/cobranca$/],
+];
+export const rotaDoCaixa = (metodo: string, caminho: string) => ROTAS_CAIXA.some(([m, r]) => m === metodo && r.test(caminho));
 
 export async function exigir(s: SessionData, chave: Permissao) {
   if (!(await pode(s, chave))) falha(`Sem permissão: ${PERMISSOES[chave].nome}.`, 403);

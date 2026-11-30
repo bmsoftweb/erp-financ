@@ -8,6 +8,7 @@ import { auditar, contaParam, empresaDe, exigir, parametros, usuarioDe, type Db 
 import { round2 } from './calculo.js';
 import { distribuir, planoRecebivel } from './rateio.js';
 import { baixar, validarBaixa } from './baixas.js';
+import { sessaoAberta, terminalDe } from './caixa.js';
 import { criarTitulo, dataZ, dinheiroZ, idZ, textoZ, validar } from './titulos.js';
 
 /**
@@ -52,7 +53,7 @@ async function adquirente(c: Db, empresa: number, id: number) {
   return a ?? falha('Adquirente não encontrado (conta financeira do tipo adquirente).');
 }
 
-async function registrarTransacao(c: Db, s: SessionData, req: Request | null, corpo: unknown) {
+export async function registrarTransacao(c: Db, s: SessionData, req: Request | null, corpo: unknown) {
   const empresa = empresaDe(s);
   const d = validar(schemaTransacao, corpo);
   if (d.modalidade === 'debito' && d.parcelas !== 1) falha('Débito é sempre em 1 parcela.');
@@ -74,10 +75,15 @@ async function registrarTransacao(c: Db, s: SessionData, req: Request | null, co
       WHERE x.empresa_id = ? AND x.adquirente_id = ? ORDER BY x.id DESC LIMIT 1`, [empresa, adq.id],
   ).then(([l]: any) => l[0]?.pessoa_id)) ?? falha(`Informe o cadastro (pessoa) do adquirente ${adq.nome}: o recebível é um título contra ele.`);
   const dataVenda = d.data_venda ?? (await hojeSql(c));
+  // Venda feita no caixa: sessão aberta do caixa deste computador ou, sem ele, a que o usuário opera (conferência dos comprovantes)
+  const terminal = req ? await terminalDe(c, s, req) : null;
+  const sessaoCaixa = terminal
+    ? await sessaoAberta(c, Number(terminal.conta_financeira_id))
+    : ((await c.query("SELECT id FROM fin_caixa_sessoes WHERE empresa_id = ? AND operador_id = ? AND status = 'aberto' ORDER BY id DESC LIMIT 1", [empresa, usuarioDe(s)])) as any)[0][0]?.id ?? null;
 
   const [ins]: any = await c.query('INSERT INTO fin_cartao_transacoes SET ?', [{
     empresa_id: empresa, adquirente_id: adq.id, origem: d.origem, nsu: d.nsu, autorizacao: d.autorizacao, bandeira: d.bandeira, modalidade: d.modalidade,
-    parcelas: d.parcelas, valor_bruto: '0.00', taxa_pct: taxa.taxa_pct, valor_liquido: '0.00', link_id: d.link_id, data_venda: dataVenda, usuario_id: usuarioDe(s),
+    parcelas: d.parcelas, valor_bruto: '0.00', taxa_pct: taxa.taxa_pct, valor_liquido: '0.00', link_id: d.link_id, data_venda: dataVenda, usuario_id: usuarioDe(s), caixa_sessao_id: sessaoCaixa,
   }]);
   const transacaoId = Number(ins.insertId);
 
@@ -117,7 +123,7 @@ const schemaAntecipar = z.object({
 });
 
 /** Antecipação: baixa os recebíveis pelo saldo; o custo (saldo − líquido) é repartido pelo saldo de cada um */
-async function antecipar(c: Db, s: SessionData, req: Request | null, corpo: unknown) {
+export async function antecipar(c: Db, s: SessionData, req: Request | null, corpo: unknown) {
   const empresa = empresaDe(s);
   const d = validar(schemaAntecipar, corpo);
   const params = await parametros(c, empresa);

@@ -1,8 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
-import Sidebar from '@/components/Sidebar';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import Sidebar, { TELAS_CAIXA } from '@/components/Sidebar';
 import { TelaHeader } from '@/components/TelaHeader';
 import { RodapeSistema } from '@/components/RodapeSistema';
+import { api } from '@/lib/api';
 
 /**
  * Casca das telas logadas, como no Romaneio e no crmWeb: menu, cabeçalho e barra de status ficam aqui, uma vez só,
@@ -31,6 +32,19 @@ const TELAS: Record<string, { titulo: string; subtitulo: string; semCabecalho?: 
   '/permissoes': { titulo: 'Permissões', subtitulo: 'O que cada perfil do Master pode fazer no financeiro' },
 };
 
+/** Operador de caixa (permissão operador_caixa): só TELAS_CAIXA; o servidor barra o resto com 403 */
+const UsuarioCtx = createContext(false);
+export const useCaixaRestrito = () => useContext(UsuarioCtx);
+
+/**
+ * Caixa físico deste computador (fin_caixa_terminais, pelo token do navegador em lib/api.ts). O admin vincula na tela
+ * Caixa; abertura e baixas do operador de caixa usam essa conta (o servidor também trava).
+ */
+export interface Terminal { id: number; nome: string | null; conta_financeira_id: number; conta_nome: string; sessao: { id: number; aberto_em: string; operador: string | null } | null }
+const TerminalCtx = createContext<[number | null, (id: number | null, nome?: string) => Promise<void>, Terminal | null, () => void]>([null, async () => {}, null, () => {}]);
+/** [conta do caixa deste computador, vincular, dados com a sessão aberta, recarregar] */
+export const useCaixaDoComputador = () => useContext(TerminalCtx);
+
 /** O botão de recarregar do cabeçalho chama o que a tela ativa registrou */
 const RefreshCtx = createContext<{ registrar: (fn: (() => void) | null) => void }>({ registrar: () => {} });
 
@@ -49,6 +63,19 @@ export const LayoutApp: React.FC = () => {
   const { pathname } = useLocation();
   const [empresa, setEmpresa] = useState<string | undefined>();
   const [nome, setNome] = useState('');
+  // null = ainda não sabe; a tela só abre depois, para o operador de caixa não ver nada de outra rotina
+  const [restrito, setRestrito] = useState<boolean | null>(null);
+  const [info, setInfo] = useState<Terminal | null>(null);
+  const terminal = info?.conta_financeira_id ?? null;
+  const recarregarTerminal = useCallback(() => void api('/api/financ/caixa/terminal').then((r) => setInfo(r.terminal)).catch(() => {}), []);
+  const setTerminal = useCallback(async (id: number | null, nomeTerminal?: string) => {
+    await api('/api/financ/caixa/terminal', 'PUT', { conta_financeira_id: id, nome: nomeTerminal || null });
+    recarregarTerminal();
+  }, [recarregarTerminal]);
+  // Situação do caixa no rodapé: relida a cada troca de tela (as telas que abrem/fecham chamam recarregar)
+  useEffect(() => {
+    if (restrito !== null) recarregarTerminal();
+  }, [pathname, restrito, recarregarTerminal]);
   const [refresh, setRefresh] = useState<(() => void) | null>(null);
   const registrar = useCallback((fn: (() => void) | null) => setRefresh(() => fn), []);
 
@@ -56,26 +83,31 @@ export const LayoutApp: React.FC = () => {
     fetch('/api/user')
       .then((r) => (r.ok ? r.json() : null))
       .then((u) => {
+        setRestrito(!!u?.caixaRestrito);
         if (!u) return;
         setNome(u.userName || '');
         setEmpresa(u.empresaNome);
       })
-      .catch(() => {});
+      .catch(() => setRestrito(false));
   }, []);
 
   const tela = TELAS[pathname] ?? { titulo: '', subtitulo: '' };
   return (
+    <UsuarioCtx.Provider value={!!restrito}>
+    <TerminalCtx.Provider value={[terminal, setTerminal, info, recarregarTerminal]}>
     <RefreshCtx.Provider value={{ registrar }}>
       <div className="min-h-screen bg-elegant-bg font-sans text-elegant-text">
-        <Sidebar userName={nome || 'Admin'} />
+        <Sidebar userName={nome || 'Admin'} restrito={!!restrito} />
         <div className="lg:ml-[var(--larg-menu)] h-screen flex flex-col min-w-0 overflow-hidden">
           {!tela.semCabecalho && <TelaHeader titulo={tela.titulo} subtitulo={tela.subtitulo} empresaNome={empresa} onRefresh={refresh ?? undefined} />}
           <div className="flex-1 min-h-0 flex flex-col">
-            <Outlet />
+            {restrito === null ? null : restrito && !TELAS_CAIXA.includes(pathname) ? <Navigate to="/caixa" replace /> : <Outlet />}
           </div>
-          <RodapeSistema />
+          <RodapeSistema terminal={info} />
         </div>
       </div>
     </RefreshCtx.Provider>
+    </TerminalCtx.Provider>
+    </UsuarioCtx.Provider>
   );
 };

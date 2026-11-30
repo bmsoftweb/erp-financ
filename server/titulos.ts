@@ -9,7 +9,7 @@ import {
   conferirClassificacao, somarDias, type Db, type Lado,
 } from './comum.js';
 import { distribuir, fecha100 } from './rateio.js';
-import { totalDoDia, diasAtraso } from './calculo.js';
+import { totalDoDia, jurosDoDia, diasAtraso } from './calculo.js';
 import { instruirBoletos, processarAgora } from './eventos.js';
 
 /**
@@ -254,10 +254,14 @@ async function listarParcelas(s: SessionData, lado: Lado, q: any) {
   return linhas.map((p: any) => {
     const aberta = p.status === 'aberta' || p.status === 'parcial';
     const base = Number(p.manter_encargos_original) ? p.vencimento_original : p.vencimento;
+    const e = { saldo: p.saldo, vencimento: base, dataPagamento: hoje, carenciaDias: p.carencia_dias, multaPct: p.multa_pct, jurosMesPct: p.juros_mes_pct, descontoPct: p.desconto_pct, descontoAte: p.desconto_ate };
     return {
       ...p,
       dias_atraso: aberta ? diasAtraso(base, hoje, 0) : 0,
-      total_dia: aberta ? totalDoDia({ saldo: p.saldo, vencimento: base, dataPagamento: hoje, carenciaDias: p.carencia_dias, multaPct: p.multa_pct, jurosMesPct: p.juros_mes_pct, descontoPct: p.desconto_pct, descontoAte: p.desconto_ate }) : '0.00',
+      juros_dia: aberta ? jurosDoDia(e) : '0.00',
+      // principal já abatido (baixas, compensação, cartão, crédito); renegociada/cancelada guardam o saldo
+      baixado: new Decimal(p.valor_original).minus(p.saldo).toFixed(2),
+      total_dia: aberta ? totalDoDia(e) : '0.00',
     };
   });
 }

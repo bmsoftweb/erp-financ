@@ -29,7 +29,7 @@ const schemaCompensacao = z.object({
   observacoes: textoZ(5000),
 });
 
-async function compensar(c: Db, s: SessionData, req: Request, corpo: unknown) {
+export async function compensar(c: Db, s: SessionData, req: Request | null, corpo: unknown) {
   const d = validar(schemaCompensacao, corpo);
   const empresa = empresaDe(s);
   await exigir(s, 'baixar');
@@ -73,7 +73,7 @@ interface ItemReneg { parcela: any; saldo: Decimal; multa: Decimal; juros: Decim
  * (dentro de cada parcela, primeiro dos juros) e rateio do título novo: o saldo segue o rateio do título de origem;
  * juros e multa vão para as contas de juros/multa, nos centros do mesmo rateio.
  */
-async function calcularRenegociacao(db: Db, s: SessionData, lado: Lado, ids: number[], data: string, dispensa: string | null | undefined, travar: boolean) {
+export async function calcularRenegociacao(db: Db, s: SessionData, lado: Lado, ids: number[], data: string, dispensa: string | null | undefined, travar: boolean) {
   const L = LADOS[lado];
   const empresa = empresaDe(s);
   const unicos = [...new Set(ids)];
@@ -141,7 +141,7 @@ const schemaReneg = schemaSimular.extend({
   parcelas_novas: z.array(z.object({ vencimento: dataZ, valor: dinheiroZ, forma_pagamento_id: idZ.nullish() })).min(1).max(360),
 });
 
-async function renegociar(c: Db, s: SessionData, req: Request, corpo: unknown) {
+export async function renegociar(c: Db, s: SessionData, req: Request | null, corpo: unknown) {
   const d = validar(schemaReneg, corpo);
   const lado = d.tipo;
   const L = LADOS[lado];

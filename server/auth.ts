@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { abrirSessao, autenticar, ErroAcesso } from './acessoErp.js';
 import { getIronSession } from 'iron-session';
 import { sessionOptions, SessionData } from './session.js';
+import { caixaRestrito } from './comum.js';
 import { lerConfigGrid, salvarConfigGrid, lerConfigListas, salvarConfigListas } from './config-grid.js';
 
 /**
@@ -94,7 +95,7 @@ export function createAuthRouter() {
     try {
       const session = await getIronSession<SessionData>(req, res, sessionOptions);
       if (!session.isLoggedIn) return res.status(401).json({ isLoggedIn: false });
-      return res.json(session);
+      return res.json({ ...session, caixaRestrito: await caixaRestrito(session) });
     } catch (error: any) {
       return res.status(500).json({ error: error.message });
     }

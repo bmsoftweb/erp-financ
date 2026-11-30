@@ -56,16 +56,16 @@ export default function FluxoPage() {
       <div className="flex flex-wrap items-center gap-2 p-3 pb-0">
         <div className="w-36" title="De"><DateField value={de} onChange={setDe} placeholder="De" /></div>
         <div className="w-36" title="Até"><DateField value={ate} onChange={setAte} placeholder="até" /></div>
-        <select value={visao} onChange={(e) => setVisao(e.target.value)} className={`${INPUT_CLASS} w-32`} title="Visão">
+        <select value={visao} onChange={(e) => setVisao(e.target.value)} className={`${INPUT_CLASS} !w-32`} title="Visão">
           <option value="diaria">Diária</option>
           <option value="semanal">Semanal</option>
           <option value="mensal">Mensal</option>
         </select>
-        <select value={conta} onChange={(e) => setConta(e.target.value ? Number(e.target.value) : '')} className={`${INPUT_CLASS} w-48`} title="Conta financeira">
+        <select value={conta} onChange={(e) => setConta(e.target.value ? Number(e.target.value) : '')} className={`${INPUT_CLASS} !w-48`} title="Conta financeira">
           <option value="">Todas as contas</option>
           {apoio?.contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
         </select>
-        <select value={agrupar} onChange={(e) => setAgrupar(e.target.value)} className={`${INPUT_CLASS} w-52`} title="Abrir por">
+        <select value={agrupar} onChange={(e) => setAgrupar(e.target.value)} className={`${INPUT_CLASS} !w-52`} title="Abrir por">
           <option value="">Sem detalhamento</option>
           <option value="conta">Por conta financeira</option>
           <option value="plano">Por conta do plano</option>

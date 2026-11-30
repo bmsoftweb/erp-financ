@@ -60,7 +60,7 @@ export default function MovimentosPage() {
         rodape={(k) => (k === 'entrada' ? moeda(somar(linhas.filter((l) => l.tipo === 'entrada').map((l) => l.valor))) : k === 'saida' ? moeda(somar(linhas.filter((l) => l.tipo === 'saida').map((l) => l.valor))) : k === 'saldo' ? moeda(dados.saldo_final) : null)}
         barraExtra={(
           <div className="flex flex-wrap items-center gap-2">
-            <select value={conta} onChange={(e) => setConta(e.target.value ? Number(e.target.value) : '')} className={`${INPUT_CLASS} w-52`} title="Conta financeira">
+            <select value={conta} onChange={(e) => setConta(e.target.value ? Number(e.target.value) : '')} className={`${INPUT_CLASS} !w-52`} title="Conta financeira">
               <option value="">Todas as contas</option>
               {apoio?.contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
             </select>

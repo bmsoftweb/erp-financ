@@ -10,7 +10,7 @@ interface Anexo { id: number; nome: string; url: string; tipo_mime: string | nul
 const tamanho = (b: number | null) => (!b ? '' : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`);
 
 /** Anexos do título (server/anexos.ts): o arquivo vai do navegador direto para o Vercel Blob */
-export function Anexos({ lado, tituloId, empresaId, onMudou }: { lado: Lado; tituloId: number; empresaId: number; onMudou: () => void }) {
+export function Anexos({ lado, tituloId, empresaId, somenteLeitura, onMudou }: { lado: Lado; tituloId: number; empresaId: number; somenteLeitura?: boolean; onMudou: () => void }) {
   const [lista, setLista] = useState<Anexo[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [remover, setRemover] = useState<Anexo | null>(null);
@@ -53,15 +53,15 @@ export function Anexos({ lado, tituloId, empresaId, onMudou }: { lado: Lado; tit
               <span className="text-stone-400 tabular-nums shrink-0">{tamanho(a.tamanho_bytes)}</span>
               <span className="text-stone-400 shrink-0">{new Date(a.criado_em).toLocaleString('pt-BR')} · {a.usuario_login ?? ''}</span>
               <span className="flex-1" />
-              <button type="button" onClick={() => setRemover(a)} title="Remover anexo" data-dica-desc="Apaga o arquivo (pede confirmação)" className="p-1 rounded text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+              {!somenteLeitura && <button type="button" onClick={() => setRemover(a)} title="Remover anexo" data-dica-desc="Apaga o arquivo (pede confirmação)" className="p-1 rounded text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"><Trash2 className="w-4 h-4" /></button>}
             </li>
           ))}
         </ul>
       ) : <p className="text-xs text-stone-400 mb-2">Nenhum anexo.</p>}
       <input ref={arquivo} type="file" className="hidden" onChange={(e) => e.target.files?.[0] && void enviar(e.target.files[0])} />
-      <button type="button" disabled={enviando} onClick={() => arquivo.current?.click()} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 dark:text-stone-300 border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer disabled:opacity-50">
+      {!somenteLeitura && <button type="button" disabled={enviando} onClick={() => arquivo.current?.click()} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 dark:text-stone-300 border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer disabled:opacity-50">
         {enviando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Paperclip className="w-4 h-4" />} Anexar arquivo
-      </button>
+      </button>}
       {remover && (
         <ConfirmDialog
           titulo="Remover anexo"

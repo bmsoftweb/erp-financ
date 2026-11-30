@@ -69,7 +69,7 @@ export default function IntegracaoPage() {
         vazio="Nenhum evento de integração."
         barraExtra={(
           <div className="flex flex-wrap items-center gap-2">
-            <select value={status} onChange={(e) => setStatus(e.target.value)} className={`${INPUT_CLASS} w-40`} title="Situação">
+            <select value={status} onChange={(e) => setStatus(e.target.value)} className={`${INPUT_CLASS} !w-40`} title="Situação">
               <option value="">Todas</option>
               {Object.keys(STATUS).map((s) => <option key={s} value={s}>{s}</option>)}
             </select>

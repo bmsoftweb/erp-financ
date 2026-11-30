@@ -26,7 +26,11 @@ copiado do erp-compras. Mesmo banco do ERP (`bmerp_000000`), aberto pelo erp-mas
 - Fase 2 (caixa e conciliação): `server/caixa.ts` (lançamento direto com conta do plano + centro, transferência =
   saída + entrada com `transferencia_id` sem DRE, estorno de movimento = linha inversa na mesma data; caixa: abertura
   com troco, suprimento/sangria = transferência ligada à sessão, fechamento com contagem → diferença em Quebra de caixa;
-  baixa em conta caixa com sessão aberta grava `caixa_sessao_id`). `server/conciliacao.ts` lê `ban_extrato_lancamentos`
+  baixa em conta caixa com sessão aberta grava `caixa_sessao_id`). Espécies do caixa: `fin_movimentos.forma_pagamento_id`
+  (NULL ou forma tipo dinheiro = Dinheiro; baixa grava a forma, suprimento/troco/quebra são dinheiro, sangria escolhe);
+  `saldosEspecie` dá o esperado por espécie. Fechamento por espécie: **só a diferença do dinheiro vira quebra**; as outras e
+  os comprovantes de cartão (× `fin_cartao_transacoes.caixa_sessao_id`, gravado em `registrarTransacao`) só ficam registradas
+  no JSON `contagem` da sessão. `server/conciliacao.ts` lê `ban_extrato_lancamentos`
   (só leitura) e muda a situação da linha pelo BMBancos (`server/bancos.ts`, token HMAC com `BANCOS_SECRET`, como no
   erp-pdv); `server/sugestoes.ts` (função pura das sugestões e dos pares N:N, teste em `sugestoes.test.ts`).
   `server/relatorios.ts`: fluxo de caixa (realizado + previsto + projetado, vencidas à parte), DRE caixa/competência,
@@ -51,6 +55,10 @@ copiado do erp-compras. Mesmo banco do ERP (`bmerp_000000`), aberto pelo erp-mas
   `/api/financ/webhooks/mensagens` (GET verificação, POST assinado com `WHATSAPP_CLOUD_APP_SECRET`). `{{link}}` = PDF do
   boleto em `/api/financ/publico/boleto/<parcela>.<hmac>` (precisa de `FINANC_URL_PUBLICA`). Tela `app/regua` e aba
   Mensagens (`app/parcelas/Mensagens.tsx`) na janela Cobrar. Opt-out/perfil em `fin_pessoas_financeiro`.
+- `server/seed-2026.ts`: ano de 2026 no grupo 0 (empresas 0, 5 e 6) pelos mesmos serviços das telas, dia útil a dia
+  útil, com o relógio do MySQL no dia simulado (`SET timestamp` em cada conexão); retoma do último dia gravado
+  (`SEED_ATE=aaaa-mm-dd` para parar antes). Documentos do seed começam com "SD". Sem conciliação, boletos e anexos
+  (dependem de ban_/Blob).
 - Toda lista (`ListaCrm`) exporta Excel (CSV `;` com BOM) e PDF (impressão) pelo menu da lista (`lib/exportar.ts`).
 - Telas em `app/`: `painel`, `parcelas` (mesma tela para receber/pagar, prop `lado`; no pagar, `Agenda.tsx` mostra o
   mês em calendário), `movimentos`, `caixa`, `conciliacao` (+ `Regras.tsx`), `fluxo`, `relatorios`, `cadastros`. Apoio comum em
@@ -66,6 +74,13 @@ copiado do erp-compras. Mesmo banco do ERP (`bmerp_000000`), aberto pelo erp-mas
 - Entrada pelo Master em `/api/entrar` (sem tela de login). Cookie `bm_financ_sessao`; `session.role` = `sys_usuarios.nivel`.
 - `admin`/`super` podem tudo. Demais: `sys_perfil_permissao` × `sys_permissoes` (módulo `FIN`), ver `PERMISSOES` em `server/comum.ts`.
   Tela Cadastros › Permissões marca por perfil (os perfis são criados no Master).
+- Operador de caixa (`operador_caixa`, não vale para admin/super): menu só com Caixa e Contas a receber (`TELAS_CAIXA` em
+  `components/Sidebar.tsx`, `useCaixaRestrito` em `LayoutApp`) e o servidor responde 403 fora de `ROTAS_CAIXA`
+  (`server/comum.ts`, middleware em `server/app.ts`). No receber: sem Novo título, Cancelar título, Compensar e anexar.
+- Computador de caixa: o navegador guarda um token (`financ_terminal`, enviado em `X-Terminal` por `api()` de `lib/api.ts`);
+  `fin_caixa_terminais` liga o SHA-256 dele ao caixa (conta tipo caixa). Admin vincula na tela Caixa (`PUT /caixa/terminal`).
+  Para o operador de caixa, `travarNoCaixa` (`server/caixa.ts`) força a conta do terminal na abertura e nas baixas e só deixa
+  suprimento/sangria/fechar na sessão desse caixa; sem caixa vinculado, 403.
 - erp-vendas/erp-compras chamam a API com `Authorization: Bearer FINANC_CHAVE_API` + `X-Empresa-Id`
   (`rotaModulo` em `server/http.ts`). Corpo `{venda_id}`/`{entrada_id}` faz o financeiro ler a origem sozinho.
   Do lado deles, `server/financ.ts` (`FINANC_URL` + `FINANC_CHAVE_API`; vazio = não integra): o erp-vendas confere o
@@ -76,7 +91,8 @@ copiado do erp-compras. Mesmo banco do ERP (`bmerp_000000`), aberto pelo erp-mas
 - Ícone `BarChart3` em âmbar. Porta padrão 3006 (`.claude/launch.json`).
 
 ## Banco
-- O app nunca cria nem altera tabela. Migrations em `../extras/` (`20261125_000_*`, `20261125_001_*`), já aplicadas.
+- O app nunca cria nem altera tabela. Migrations em `../extras/` (`20261125_000_*`, `20261125_001_*`, já aplicadas;
+  `20261125_002_fin_caixa_terminais` para os computadores de caixa; `20261125_003_fin_especies_caixa` para as espécies).
 
 ## Pendências (fases do prompt)
 - Fases 2, 3 e 4 feitas; conciliação, boleto e Pix ponta a ponta só com BMBancos configurado (`BANCOS_URL`/`BANCOS_SECRET`)

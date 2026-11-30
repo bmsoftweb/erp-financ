@@ -2,6 +2,16 @@
 
 Mais recente primeiro. PATCH a cada envio ao GitHub; MAJOR/MINOR só quando pedido.
 
+## 0.1.2 — 2026-11-29
+
+- Caixa (operador): permissão `operador_caixa` (não vale para admin/super); o operador vê só Caixa e Contas a receber, sem Novo título, Cancelar, Compensar nem anexar.
+- Computador de caixa: o admin vincula o navegador a um caixa físico na tela Caixa ("Vincular este computador"); abertura, baixas, suprimento, sangria e fechamento do operador ficam presos a ele, e sem caixa vinculado o operador não baixa. Tabela `fin_caixa_terminais` (migration `20261125_002_fin_caixa_terminais`).
+- Caixa (espécies): a sangria escolhe a espécie que sai; o fechamento é por espécie (Esperado × Contado) com conferência dos comprovantes de cartão, e só a diferença do dinheiro vira Quebra de caixa. Coluna `fin_movimentos.forma_pagamento_id` (migration `20261125_003_fin_especies_caixa`).
+- Caixa (tela): o detalhe da sessão abre em aba de tela cheia; Operador e Fechado por mostram o nome em vez do login.
+- Baixa em conta tipo caixa: o dinheiro entra no próprio dia do pagamento, sem o D+n da forma, também na baixa em lote e no estorno.
+- Contas a receber: colunas "Já baixado" e "Juros" (do dia); a coluna de marcar virou "Baixar", fixa à esquerda; no tema escuro a linha selecionada fica opaca sob as colunas fixas.
+- Dev: `server/seed-2026.ts` popula 2026 no grupo 0 dia útil a dia útil pelos serviços das telas (documentos "SD").
+
 ## 0.1.1 — 2026-11-25
 
 - Integração com erp-vendas e erp-compras: venda com nota autorizada vira conta a receber e nota de entrada lançada vira

@@ -163,9 +163,6 @@ export async function baixar(c: Db, s: SessionData, req: Request | null, lado: L
   if (lado === 'pagar' && (p.aprovacao_status === 'pendente' || p.aprovacao_status === 'reprovada')) falha(`Pagamento ${p.aprovacao_status === 'pendente' ? 'aguardando aprovação' : 'reprovado'}.`);
   const hoje = await hojeSql(c);
   if (d.data_pagamento > hoje) falha('Data do pagamento no futuro.');
-  const dataConta = d.data_conta ?? d.data_pagamento;
-  if (dataConta < d.data_pagamento) falha(`Data de ${lado === 'receber' ? 'crédito' : 'débito'} antes do pagamento.`);
-  await conferirPeriodo(c, s, d.data_pagamento, dataConta);
   if (Number(d.dispensa || 0) > 0) {
     await exigir(s, 'dispensar');
     if (!d.motivo_dispensa) falha('Informe o motivo da dispensa dos encargos.');
@@ -176,6 +173,10 @@ export async function baixar(c: Db, s: SessionData, req: Request | null, lado: L
   const tarifa = new Decimal(d.valor_tarifa || 0);
   if ((d.usar_credito || o.semConta) && tarifa.gt(0)) falha('Uso de crédito ou compensação não tem tarifa.');
   const conta = d.usar_credito || o.semConta ? null : d.conta_financeira_id ? await contaDoUsuario(c, s, d.conta_financeira_id) : falha('Informe a conta financeira.');
+  // Dinheiro no caixa entra no dia: o D+n da forma (boleto, cartão) só vale para conta de banco/adquirente
+  const dataConta = conta?.tipo === 'caixa' ? d.data_pagamento : d.data_conta ?? d.data_pagamento;
+  if (dataConta < d.data_pagamento) falha(`Data de ${lado === 'receber' ? 'crédito' : 'débito'} antes do pagamento.`);
+  await conferirPeriodo(c, s, d.data_pagamento, dataConta);
 
   const params = await parametros(c, empresa);
   const e = entradaDe(p, params, d);
@@ -206,7 +207,8 @@ export async function baixar(c: Db, s: SessionData, req: Request | null, lado: L
     const [mi]: any = await c.query('INSERT INTO fin_movimentos SET ?', [{
       empresa_id: empresa, conta_financeira_id: conta.id, data: dataConta, tipo: L.movTipo, valor: liquido.toFixed(2),
       historico: `${lado === 'receber' ? 'Recebimento' : 'Pagamento'} ${p.numero_documento ?? `título ${p.titulo_id}`} parc. ${p.numero}/${p.total_parcelas}`.slice(0, 255),
-      documento: p.documento, origem: 'baixa', [L.fkBaixa]: baixaId, caixa_sessao_id: await sessaoAberta(c, conta.id), usuario_id: usuarioDe(s),
+      documento: p.documento, origem: 'baixa', [L.fkBaixa]: baixaId, caixa_sessao_id: await sessaoAberta(c, conta.id),
+      forma_pagamento_id: d.forma_pagamento_id ?? p.forma_pagamento_id ?? null, usuario_id: usuarioDe(s),
     }]);
     movimentoId = Number(mi.insertId);
   }
@@ -259,7 +261,7 @@ export async function estornar(c: Db, s: SessionData, req: Request | null, lado:
   let movInverso: number | null = null;
   if (b.conta_financeira_id) {
     const [[mov]]: any = await c.query(
-      `SELECT id FROM fin_movimentos WHERE estorno_de_id IS NULL AND (${L.fkBaixa} = ? OR (? IS NOT NULL AND lote_id = ? AND origem = 'lote')) ORDER BY id LIMIT 1`,
+      `SELECT id, forma_pagamento_id FROM fin_movimentos WHERE estorno_de_id IS NULL AND (${L.fkBaixa} = ? OR (? IS NOT NULL AND lote_id = ? AND origem = 'lote')) ORDER BY id LIMIT 1`,
       [b.id, b.lote_id, b.lote_id],
     );
     const liquido = liquidoDe(lado, b.valor_pago, b.valor_tarifa);
@@ -267,7 +269,7 @@ export async function estornar(c: Db, s: SessionData, req: Request | null, lado:
       const [mi]: any = await c.query('INSERT INTO fin_movimentos SET ?', [{
         empresa_id: empresa, conta_financeira_id: b.conta_financeira_id, data: String(b[L.dataConta]).slice(0, 10),
         tipo: L.movTipo === 'entrada' ? 'saida' : 'entrada', valor: liquido.toFixed(2), historico: `Estorno da baixa #${b.id}: ${motivo}`.slice(0, 255),
-        documento: p.documento, origem: 'estorno', [L.fkBaixa]: estornoId, estorno_de_id: mov.id, lote_id: b.lote_id, usuario_id: usuarioDe(s),
+        documento: p.documento, origem: 'estorno', [L.fkBaixa]: estornoId, estorno_de_id: mov.id, lote_id: b.lote_id, forma_pagamento_id: mov.forma_pagamento_id, usuario_id: usuarioDe(s),
       }]);
       movInverso = Number(mi.insertId);
     }
@@ -332,8 +334,9 @@ export async function baixarLote(c: Db, s: SessionData, req: Request | null, lad
     resta = resta.minus(pago);
   }
   const [mi]: any = await c.query('INSERT INTO fin_movimentos SET ?', [{
-    empresa_id: empresa, conta_financeira_id: conta.id, data: d.data_conta ?? d.data_pagamento, tipo: L.movTipo, valor: liquido.toFixed(2),
-    historico: `Baixa em lote #${loteId} (${baixas.length} parcelas)`, origem: 'lote', lote_id: loteId, caixa_sessao_id: await sessaoAberta(c, conta.id), usuario_id: usuarioDe(s),
+    empresa_id: empresa, conta_financeira_id: conta.id, data: conta.tipo === 'caixa' ? d.data_pagamento : d.data_conta ?? d.data_pagamento, tipo: L.movTipo, valor: liquido.toFixed(2),
+    historico: `Baixa em lote #${loteId} (${baixas.length} parcelas)`, origem: 'lote', lote_id: loteId, caixa_sessao_id: await sessaoAberta(c, conta.id),
+    forma_pagamento_id: d.forma_pagamento_id ?? null, usuario_id: usuarioDe(s),
   }]);
   await c.query(`UPDATE fin_lancamentos SET movimento_id = ? WHERE ${L.fkBaixa} IN (?)`, [mi.insertId, baixas]);
   return { loteId, baixas, valor: liquido.toFixed(2) };

@@ -159,3 +159,6 @@ export function valorParaPrincipal(e: Omit<EntradaBaixa, 'valorPago'>, principal
 
 /** Total do dia (para quitar), com os mesmos encargos da baixa */
 export const totalDoDia = (e: Omit<EntradaBaixa, 'valorPago'>): string => txt(encargos(e).T);
+
+/** Juros devidos no dia (lista de parcelas) */
+export const jurosDoDia = (e: Omit<EntradaBaixa, 'valorPago'>): string => txt(encargos(e).J);

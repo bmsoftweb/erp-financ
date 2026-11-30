@@ -49,7 +49,7 @@ export default function CartaoPage() {
 
   const barra = (
     <div className="flex flex-wrap items-center gap-2">
-      <select value={visao} onChange={(e) => setVisao(e.target.value as any)} className={`${INPUT_CLASS} w-48`} title="Visão">
+      <select value={visao} onChange={(e) => setVisao(e.target.value as any)} className={`${INPUT_CLASS} !w-48`} title="Visão">
         <option value="recebiveis">Recebíveis em aberto</option>
         <option value="transacoes">Vendas no cartão</option>
       </select>
@@ -81,7 +81,7 @@ export default function CartaoPage() {
           barraExtra={barra}
           rodape={(k) => (k === 'saldo' ? moeda(linhas.reduce((a, l) => a.plus(l.saldo), new Decimal(0)).toFixed(2)) : null)}
           colunas={[
-            { key: 'marcar', label: '', largura: 34, alinhar: 'centro', render: (r) => <span onClick={(e) => e.stopPropagation()}><Toggle size="sm" checked={marcadas.has(r.id)} onChange={() => alternar(r.id)} title="Incluir na antecipação" /></span> },
+            { key: 'marcar', label: 'Antecipar', largura: 96, fixa: true, alinhar: 'centro', render: (r) => <span onClick={(e) => e.stopPropagation()}><Toggle size="sm" checked={marcadas.has(r.id)} onChange={() => alternar(r.id)} title="Incluir na antecipação" /></span> },
             { key: 'vencimento', label: 'Repasse', alinhar: 'centro', largura: 100, render: (r) => dataBr(r.vencimento) },
             { key: 'adquirente_nome', label: 'Adquirente', largura: 160 },
             { key: 'bandeira', label: 'Bandeira', largura: 110 },

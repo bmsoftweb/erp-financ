@@ -7,12 +7,16 @@ import { createBaixasRouter } from './baixas.js';
 import { createPainelRouter } from './painel.js';
 import { createAcordosRouter } from './acordos.js';
 import { createAnexosRouter } from './anexos.js';
-import { createCaixaRouter } from './caixa.js';
+import { createCaixaRouter, travarNoCaixa } from './caixa.js';
 import { createConciliacaoRouter } from './conciliacao.js';
 import { createRelatoriosRouter } from './relatorios.js';
 import { createRecebimentoRouter } from './recebimento.js';
 import { createCartaoRouter } from './cartao.js';
 import { createCobrancaRouter } from './cobranca.js';
+import { getIronSession } from 'iron-session';
+import { sessionOptions, type SessionData } from './session.js';
+import { caixaRestrito, rotaDoCaixa } from './comum.js';
+import { responderErro } from './http.js';
 
 /**
  * App Express só com a API. Sessão e pesquisas em /api (como nos outros módulos); o financeiro em /api/financ.
@@ -25,6 +29,21 @@ export function createApp() {
 
   app.use('/api', createAuthRouter());
   app.use('/api', createPesquisasRouter());
+  // Operador de caixa: fora das rotas do caixa e do receber, 403; dentro, preso ao caixa do computador (fin_caixa_terminais).
+  // Só sessão de tela: chave de API, cron e webhooks passam
+  app.use('/api/financ', async (req, res, next) => {
+    try {
+      if (req.headers.authorization) return next();
+      const s = await getIronSession<SessionData>(req, res, sessionOptions);
+      if (s.isLoggedIn && (await caixaRestrito(s))) {
+        if (!rotaDoCaixa(req.method, req.path)) return void res.status(403).json({ error: 'Operador de caixa: acesso só ao Caixa e ao Contas a receber.' });
+        await travarNoCaixa(req, s);
+      }
+      next();
+    } catch (e) {
+      responderErro(res, e);
+    }
+  });
   app.use('/api/financ', createPainelRouter());
   app.use('/api/financ', createCadastrosRouter());
   app.use('/api/financ', createTitulosRouter());

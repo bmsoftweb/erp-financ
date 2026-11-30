@@ -251,11 +251,11 @@ export default function ReguaPage() {
           barraExtra={(
             <div className="flex flex-wrap items-center gap-2">
               {abas}
-              <select value={filtro.status} onChange={(e) => setFiltro((f) => ({ ...f, status: e.target.value }))} className={`${INPUT_CLASS} w-36`} title="Situação">
+              <select value={filtro.status} onChange={(e) => setFiltro((f) => ({ ...f, status: e.target.value }))} className={`${INPUT_CLASS} !w-36`} title="Situação">
                 <option value="">Todas</option>
                 {Object.keys(SIT_ENVIO).map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
-              <select value={filtro.canal} onChange={(e) => setFiltro((f) => ({ ...f, canal: e.target.value }))} className={`${INPUT_CLASS} w-32`} title="Canal">
+              <select value={filtro.canal} onChange={(e) => setFiltro((f) => ({ ...f, canal: e.target.value }))} className={`${INPUT_CLASS} !w-32`} title="Canal">
                 <option value="">Todos</option>
                 {Object.entries(CANAL).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
               </select>
