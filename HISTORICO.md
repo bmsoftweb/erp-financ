@@ -2,6 +2,12 @@
 
 Mais recente primeiro. PATCH a cada envio ao GitHub; MAJOR/MINOR só quando pedido.
 
+## 0.1.3 — 2026-11-30
+
+- Menu: opção "Rotinas Bancárias" (grupo Financeiro), que abre o BMBancos (erp-bancos) já logado, como o erp-vendas abre o
+  erp-nfe; dentro do Master abre numa aba dele. Precisa de `BANCOS_URL` e `BANCOS_SECRET` no .env e do erp-bancos com a
+  entrada por link (`POST /api/sessao/renovar`).
+
 ## 0.1.2 — 2026-11-29
 
 - Caixa (operador): permissão `operador_caixa` (não vale para admin/super); o operador vê só Caixa e Contas a receber, sem Novo título, Cancelar, Compensar nem anexar.

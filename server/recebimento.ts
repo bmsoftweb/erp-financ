@@ -5,7 +5,7 @@ import { masterPool as pool, transacao, hojeSql } from './db.js';
 import { ErroHttp, falha, iguais, rota, rotaModulo, rotaPublica } from './http.js';
 import type { SessionData } from './session.js';
 import { auditar, empresaDe, somarDias, usuarioDe } from './comum.js';
-import { bancos, bancosBruto } from './bancos.js';
+import { bancos, bancosBruto, bancosConfigurado, token } from './bancos.js';
 import { baixar, validarBaixa } from './baixas.js';
 import { totalDoDia, round2 } from './calculo.js';
 import { enfileirar, sha256 } from './eventos.js';
@@ -343,6 +343,18 @@ export function createRecebimentoRouter() {
 
   /** Tela (botão) ou agendador (Bearer FINANC_CHAVE_API + X-Empresa-Id + X-Usuario-Id, pois o BMBancos exige usuário) */
   r.post('/bancos/sincronizar', rotaModulo(async (_req, _res, s) => sincronizar(s)));
+
+  /**
+   * Link para abrir o BMBancos já logado (opção "Rotinas Bancárias" do menu), como o erp-vendas abre o erp-nfe: token de 5 min no
+   * hash (não vai para logs de servidor); o BMBancos troca por uma sessão e limpa a barra. masters = endereços do Master
+   * (MASTER_URL): dentro dele, a tela manda o link só para lá, que abre o BMBancos numa aba dele.
+   */
+  r.get('/bancos-link', rota(async (_req, _res, s) => {
+    if (!bancosConfigurado()) falha('Integração com o BMBancos não configurada (BANCOS_URL e BANCOS_SECRET no .env).', 503);
+    const sso = token(process.env.BANCOS_SECRET!, Number(s.userId), empresaDe(s));
+    const masters = (process.env.MASTER_URL || '').split(',').map((m) => m.trim()).filter(Boolean).map((m) => new URL(m).origin);
+    return { url: `${process.env.BANCOS_URL!.replace(/\/$/, '')}/#${new URLSearchParams({ sso })}`, masters };
+  }));
 
   r.get('/eventos', rota(async (req, _res, s) => {
     const where = ['empresa_id = ?', "tipo <> 'bancos.cursor'"];

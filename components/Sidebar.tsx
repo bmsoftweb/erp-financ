@@ -5,14 +5,20 @@ import Link from '@/lib/link';
 import {
   LayoutDashboard, ArrowDownCircle, ArrowUpCircle, ListTree, Network, Landmark, CreditCard, Settings, BarChart3, ShieldCheck, ArrowLeftRight, Wallet, GitCompareArrows, ListFilter, TrendingUp, FileBarChart, Percent, Plug, WalletCards,
   LogOut, Menu, X, User, Sun, Moon, ChevronLeft, ChevronRight, type LucideIcon,
-  MessageSquareText,
+  MessageSquareText, Building2, ExternalLink,
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { fecharNoMaster } from '@/lib/origemMaster';
+import { AvisoErro } from '@/components/AvisoErro';
+import { api } from '@/lib/api';
 
 const CHAVE_RECOLHIDO = 'financ_menu_recolhido';
 
-type Item = { name: string; icon: LucideIcon; href: string };
+/**
+ * href = tela do próprio app; externo = rota da API que devolve { url } de outro app, aberto numa aba nova.
+ * sigla: dentro do Master, abre como aba do módulo de mesma sigla lá (a rota devolve também { masters })
+ */
+type Item = { name: string; icon: LucideIcon; sigla?: string } & ({ href: string; externo?: never } | { externo: string; href?: never });
 
 /** Telas do operador de caixa (permissão operador_caixa) */
 export const TELAS_CAIXA = ['/caixa', '/receber'];
@@ -27,6 +33,7 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
       { name: 'Contas a pagar', icon: ArrowUpCircle, href: '/pagar' },
       { name: 'Cartão e recebíveis', icon: WalletCards, href: '/cartao' },
       { name: 'Integração bancária', icon: Plug, href: '/integracao' },
+      { name: 'Rotinas Bancárias', icon: Building2, externo: '/api/financ/bancos-link', sigla: 'BAN' },
       { name: 'Régua de cobrança', icon: MessageSquareText, href: '/regua' },
     ],
   },
@@ -71,9 +78,37 @@ export default function Sidebar({ userName, restrito }: SidebarProps) {
       return false;
     }
   });
+  const [erro, setErro] = useState('');
   const router = useRouter();
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
+
+  /** Abre outro app já logado (aba aberta no clique, para o navegador não bloquear) */
+  const abrirExterno = async (rotaApi: string, sigla?: string, titulo?: string) => {
+    setMobileAberto(false);
+    // Dentro do Master (iframe): ele abre o módulo numa aba dele; o link só vai para o endereço do Master (MASTER_URL)
+    if (sigla && window.parent !== window) {
+      try {
+        const { url, masters } = await api<{ url: string; masters?: string[] }>(rotaApi);
+        if (masters?.length) {
+          for (const m of masters) window.parent.postMessage({ tipo: 'bm:abrir-modulo', sigla, titulo, url }, m);
+          return;
+        }
+      } catch (e: any) {
+        return setErro(e.message);
+      }
+    }
+    const aba = window.open('', '_blank');
+    if (aba) aba.opener = null;
+    try {
+      const { url } = await api<{ url: string }>(rotaApi);
+      if (aba) aba.location.href = url;
+      else if (!window.open(url, '_blank', 'noopener')) setErro('O navegador bloqueou a nova aba: libere as janelas pop-up deste endereço.');
+    } catch (e: any) {
+      aba?.close();
+      setErro(e.message);
+    }
+  };
 
   // As páginas usam --larg-menu como margem esquerda
   useLayoutEffect(() => {
@@ -122,15 +157,15 @@ export default function Sidebar({ userName, restrito }: SidebarProps) {
 
       {/* Navegação */}
       <div className="flex-1 overflow-y-auto py-4">
-        {(restrito ? GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((x) => TELAS_CAIXA.includes(x.href)) })).filter((g) => g.itens.length) : GRUPOS).map((g, i) => (
+        {(restrito ? GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((x) => !!x.href && TELAS_CAIXA.includes(x.href)) })).filter((g) => g.itens.length) : GRUPOS).map((g, i) => (
           <div key={g.titulo} className={i ? 'pt-3' : ''}>
             {rec ? (
               i ? <div className="mx-4 mb-2 border-t border-stone-200 dark:border-stone-800" /> : null
             ) : (
               <div className="px-4 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-blue-500 dark:text-blue-400">{g.titulo}</div>
             )}
-            {g.itens.map(({ name, icon: Icon, href }) => {
-              const ativo = pathname.startsWith(href);
+            {g.itens.map(({ name, icon: Icon, href, externo, sigla }) => {
+              const ativo = !!href && pathname.startsWith(href);
               const classe = `relative w-full flex items-center ${rec ? 'justify-center' : 'pl-4 pr-9'} py-[11px] text-left transition-colors group border-l-2 cursor-pointer ${
                 ativo
                   ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold dark:border-blue-400 dark:bg-blue-950/40 dark:text-blue-300'
@@ -146,8 +181,13 @@ export default function Sidebar({ userName, restrito }: SidebarProps) {
                   {!rec && <div className="text-xs truncate">{name}</div>}
                 </div>
               );
-              return (
-                <Link key={href} href={href} onClick={() => setMobileAberto(false)} title={rec ? name : undefined} className={classe}>
+              return externo ? (
+                <button key={externo} type="button" onClick={() => abrirExterno(externo, sigla, name)} title={name} data-dica-desc="Abre numa nova aba, já logado" className={classe}>
+                  {miolo}
+                  {!rec && <ExternalLink className="absolute right-4 w-3 h-3 text-stone-300 dark:text-stone-600 group-hover:text-blue-500" />}
+                </button>
+              ) : (
+                <Link key={href} href={href!} onClick={() => setMobileAberto(false)} title={rec ? name : undefined} className={classe}>
                   {miolo}
                 </Link>
               );
@@ -219,6 +259,7 @@ export default function Sidebar({ userName, restrito }: SidebarProps) {
         </div>
       )}
 
+      {erro && <AvisoErro mensagem={erro} onFechar={() => setErro('')} />}
     </>
   );
 }

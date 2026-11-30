@@ -10,7 +10,7 @@ import type { SessionData } from './session.js';
 
 export const bancosConfigurado = () => !!process.env.BANCOS_URL && (process.env.BANCOS_SECRET || '').length >= 32;
 
-function token(segredo: string, uid: number, emp: number) {
+export function token(segredo: string, uid: number, emp: number) {
   const corpo = Buffer.from(JSON.stringify({ uid, emp, exp: Date.now() + 5 * 60_000 })).toString('base64url');
   return `${corpo}.${crypto.createHmac('sha256', segredo).update(corpo).digest('base64url')}`;
 }

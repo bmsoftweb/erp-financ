@@ -30,7 +30,9 @@ copiado do erp-compras. Mesmo banco do ERP (`bmerp_000000`), aberto pelo erp-mas
   (NULL ou forma tipo dinheiro = Dinheiro; baixa grava a forma, suprimento/troco/quebra são dinheiro, sangria escolhe);
   `saldosEspecie` dá o esperado por espécie. Fechamento por espécie: **só a diferença do dinheiro vira quebra**; as outras e
   os comprovantes de cartão (× `fin_cartao_transacoes.caixa_sessao_id`, gravado em `registrarTransacao`) só ficam registradas
-  no JSON `contagem` da sessão. `server/conciliacao.ts` lê `ban_extrato_lancamentos`
+  no JSON `contagem` da sessão. Menu "Rotinas Bancárias" (`externo` no `Sidebar`): `GET /api/financ/bancos-link` devolve o
+  BMBancos com `#sso=<token de 5 min>` (como o erp-vendas abre o erp-nfe; no Master, `bm:abrir-modulo` com sigla BAN);
+  o BMBancos troca o token em `POST /api/sessao/renovar`. `server/conciliacao.ts` lê `ban_extrato_lancamentos`
   (só leitura) e muda a situação da linha pelo BMBancos (`server/bancos.ts`, token HMAC com `BANCOS_SECRET`, como no
   erp-pdv); `server/sugestoes.ts` (função pura das sugestões e dos pares N:N, teste em `sugestoes.test.ts`).
   `server/relatorios.ts`: fluxo de caixa (realizado + previsto + projetado, vencidas à parte), DRE caixa/competência,
