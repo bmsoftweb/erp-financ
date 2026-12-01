@@ -36,7 +36,7 @@ async function recusa(metodo: string, caminho: string, corpo: unknown, trecho: s
   assert.ok(r.status >= 400, `${caminho} deveria recusar (${trecho}), veio ${r.status}`);
   assert.ok(String(r.json?.error).includes(trecho), `mensagem "${r.json?.error}" sem "${trecho}"`);
 }
-/** Webhook do BMBancos assinado com FINANC_WEBHOOK_SECRET (o mesmo do servidor) */
+/** Webhook do BM-Bancos assinado com FINANC_WEBHOOK_SECRET (o mesmo do servidor) */
 async function webhook(corpo: unknown, assinatura?: string) {
   const bruto = JSON.stringify(corpo);
   const ass = assinatura ?? `sha256=${crypto.createHmac('sha256', process.env.FINANC_WEBHOOK_SECRET || '').update(bruto).digest('hex')}`;
@@ -325,7 +325,7 @@ async function main() {
   await ok('GET', `/relatorios/baixas?lado=receber&de=${hoje}&ate=${hoje}&encargos=1`);
   passo('DRE caixa e competência = Σ lançamentos do dia; baixas e aging batem com o banco; extrato por pessoa e previsto × realizado respondem');
 
-  // 18. Conciliação: regras e leitura do extrato do BMBancos
+  // 18. Conciliação: regras e leitura do extrato do BM-Bancos
   const rg = await ok('POST', '/regras-conciliacao', { nome: `${marca} tarifa`, campo: 'historico', operador: 'contem', texto: 'TARIFA', sentido: 'saida', plano_conta_id: pr.conta_tarifas_bancarias_id, centro_custo_id: pr.centro_custo_tarifas_id, prioridade: 10, ativo: 1 });
   await recusa('POST', '/regras-conciliacao', { nome: 'x', campo: 'historico', operador: 'regex', texto: '([', sentido: 'ambos', plano_conta_id: pr.conta_tarifas_bancarias_id, centro_custo_id: pr.centro_custo_tarifas_id, prioridade: 1, ativo: 1 }, 'Expressão regular');
   await recusa('POST', '/regras-conciliacao', { nome: 'x', campo: 'historico', operador: 'contem', texto: 'x', sentido: 'ambos', prioridade: 1, ativo: 1 }, 'precisa de conta do plano');
@@ -337,14 +337,14 @@ async function main() {
     const pend = await ok('GET', `/conciliacao/pendentes?conta=${ligada.id}`);
     assert.ok(Array.isArray(pend.extrato) && Array.isArray(pend.movimentos) && Array.isArray(pend.sugestoes));
     passo(`conciliação: regras criar/editar/excluir; "${ligada.nome}" com ${pend.extrato.length} linha(s) pendente(s) e ${pend.sugestoes.length} sugestão(ões)`);
-  } else passo('conciliação: regras criar/editar/excluir; nenhuma conta ligada ao BMBancos nesta empresa (leitura do extrato não testada)');
+  } else passo('conciliação: regras criar/editar/excluir; nenhuma conta ligada ao BM-Bancos nesta empresa (leitura do extrato não testada)');
 
   // 19. Webhook: Pix pago avisado duas vezes baixa uma vez só; assinatura conferida; boleto alheio ignorado
   if ((process.env.FINANC_WEBHOOK_SECRET || '').length >= 32) {
     const tp = await titulo('receber', pa.id, '150.00', [], { parcelas: [{ vencimento: hoje, valor: '150.00', conta_financeira_id: banco.id }] });
     const [pp] = await parcelas('receber', tp.id);
     const txid = `${marca}pix${'0'.repeat(30)}`.slice(0, 30);
-    // Cobrança como o gerarPix grava depois da resposta do BMBancos (o PSP não é chamado no teste)
+    // Cobrança como o gerarPix grava depois da resposta do BM-Bancos (o PSP não é chamado no teste)
     await db.query("INSERT INTO fin_pix_cobrancas (empresa_id, parcela_id, conta_financeira_id, txid, tipo, valor, status, expira_em) VALUES (?, ?, ?, ?, 'cob', '150.00', 'ativa', NOW() + INTERVAL 1 DAY)", [empresa, pp.id, banco.id, txid]);
     const aviso = { empresa_id: empresa, evento: 'pix', dados: { txid, endToEndId: `E${txid}`, valor: '150.00', pagoEm: `${hoje}T15:00:00Z` } };
     assert.equal((await webhook(aviso, 'sha256=errada')).status, 401);
@@ -363,7 +363,7 @@ async function main() {
     const ev = await linha("SELECT COUNT(*) n FROM fin_eventos WHERE empresa_id = ? AND tipo = 'pix.recebido' AND JSON_UNQUOTE(JSON_EXTRACT(payload, '$.txid')) = ?", [empresa, txid]);
     assert.equal(Number(ev.n), 1);
     assert.ok((await webhook({ empresa_id: empresa, evento: 'ocorrencia', dados: { id: 1, tipo: 'liquidacao', referencia: 'VENDA-123' } })).json.ignorado);
-    // Boleto FIN-P… com ocorrência que não existe no BMBancos (FK): erro gravado; reenviar não cria outro evento nem baixa
+    // Boleto FIN-P… com ocorrência que não existe no BM-Bancos (FK): erro gravado; reenviar não cria outro evento nem baixa
     const refB = `FIN-P${p1.id}-${900000 + Math.floor(Math.random() * 99999)}`;
     await db.query('INSERT INTO fin_receber_parcela_boletos (empresa_id, parcela_id, referencia, ativo) VALUES (?, ?, ?, 0)', [empresa, p1.id, refB]);
     const oc = { empresa_id: empresa, evento: 'ocorrencia', dados: { id: 2_000_000_000 + Math.floor(Math.random() * 1e8), tipo: 'liquidacao', referencia: refB, contaId: 0, dataOcorrencia: hoje, valorPago: '10.00' } };

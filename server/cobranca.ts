@@ -19,7 +19,7 @@ import { dentroDoHorario, renderizar, telefoneWhatsApp, variaveisDesconhecidas, 
  *  2. enviarPendentes: agrupa por cliente/etapa/canal/vencimento, monta o texto com as variáveis e envia pelo
  *     EnviadorMensagem. Parcela que deixou de estar em aberto tem o envio cancelado antes de sair.
  * Agendador: GET /api/financ/cron/cobranca (Vercel Cron, Bearer CRON_SECRET) a cada 15 min; a régua só roda em
- * horário comercial, a fila de eventos do BMBancos roda sempre.
+ * horário comercial, a fila de eventos do BM-Bancos roda sempre.
  */
 
 type Canal = 'whatsapp' | 'email';
@@ -490,7 +490,7 @@ export function createCobrancaRouter() {
     return webhookMeta(req.body);
   }));
 
-  // -------- link público do boleto ({{link}}): PDF pelo BMBancos com o usuário que emitiu
+  // -------- link público do boleto ({{link}}): PDF pelo BM-Bancos com o usuário que emitiu
   r.get('/publico/boleto/:token', rotaPublica(async (req, res) => {
     const [id, ass] = String(req.params.token).split('.');
     if (!/^\d+$/.test(id) || !ass || !iguais(ass, assinaturaLink(Number(id)))) falha('Link inválido.', 404);

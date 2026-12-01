@@ -7,7 +7,7 @@
  *
  *   npx tsx --env-file=.env server/seed-2026.ts            (retoma do dia seguinte ao último título SD…)
  *
- * Não grava em ban_/cad_/ven_/com_: conciliação (extrato do BMBancos), boletos (ban_boletos) e anexos (Vercel Blob)
+ * Não grava em ban_/cad_/ven_/com_: conciliação (extrato do BM-Bancos), boletos (ban_boletos) e anexos (Vercel Blob)
  * ficam de fora. Documentos do seed começam com "SD" (renegociação: observações "SD: …").
  */
 import Decimal from 'decimal.js';

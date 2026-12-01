@@ -13,7 +13,7 @@ import { enfileirar, sha256 } from './eventos.js';
 /**
  * Fase 3: recebimento automático. Só o erp-bancos fala com os bancos; aqui o financeiro decide o que cobrar,
  * guarda o vínculo (fin_receber_parcela_boletos, fin_pix_cobrancas) e baixa quando o pagamento chega:
- *  - consulta GET /api/ocorrencias?desde= do BMBancos (é assim que ele devolve as liquidações) e Pix pelo txid;
+ *  - consulta GET /api/ocorrencias?desde= do BM-Bancos (é assim que ele devolve as liquidações) e Pix pelo txid;
  *  - webhook POST /api/financ/webhooks/bancos (assinado com FINANC_WEBHOOK_SECRET).
  * Tudo passa por fin_eventos: chave_dedup impede baixa em dobro e erro temporário volta com espera exponencial.
  */
@@ -47,7 +47,7 @@ async function contaBancos(empresa: number, contaId: number | null | undefined) 
   if (!contaId) falha('Informe a conta financeira (ou deixe uma conta padrão na parcela).');
   const [[c]]: any = await pool.query('SELECT id, nome, ban_conta_id FROM fin_contas_financeiras WHERE id = ? AND empresa_id = ? AND ativo = 1', [contaId, empresa]);
   if (!c) falha('Conta financeira não encontrada.');
-  if (!c.ban_conta_id) falha(`A conta "${c.nome}" não está ligada a uma conta do BMBancos (Cadastros › Contas financeiras).`);
+  if (!c.ban_conta_id) falha(`A conta "${c.nome}" não está ligada a uma conta do BM-Bancos (Cadastros › Contas financeiras).`);
   return c;
 }
 
@@ -68,7 +68,7 @@ async function emitirBoleto(s: SessionData, req: Request, parcelaId: number, con
   const desconto = Number(p.desconto_pct) > 0 && p.desconto_ate && String(p.desconto_ate).slice(0, 10) >= hoje
     ? { valor: Number(round2(new Decimal(p.saldo).times(p.desconto_pct).div(100))), data: String(p.desconto_ate).slice(0, 10) }
     : null;
-  // Mesma referência = mesmo boleto no BMBancos: repetir a chamada depois de uma falha não emite dois
+  // Mesma referência = mesmo boleto no BM-Bancos: repetir a chamada depois de uma falha não emite dois
   const r = await bancos(s, '/boletos', {
     referencia,
     contaId: conta.ban_conta_id,
@@ -98,7 +98,7 @@ async function emitirBoleto(s: SessionData, req: Request, parcelaId: number, con
   return { referencia, boleto: r.boleto };
 }
 
-/** Pix cobrança imediata (cob) pelo total do dia. O BMBancos ainda não tem cobv nem Pix Automático. */
+/** Pix cobrança imediata (cob) pelo total do dia. O BM-Bancos ainda não tem cobv nem Pix Automático. */
 async function gerarPix(s: SessionData, req: Request, parcelaId: number, contaId?: number | null) {
   const empresa = empresaDe(s);
   const p = await parcelaParaCobrar(empresa, parcelaId);
@@ -143,7 +143,7 @@ async function aplicarEntrada(s: SessionData, tipo: string, x: any) {
            FROM fin_receber_parcelas p WHERE p.id = ?`,
         [empresa, Number(x.contaId) || 0, v.parcela_id],
       );
-      if (!cf?.id) falha(`Nenhuma conta financeira ligada à conta ${x.contaId} do BMBancos.`);
+      if (!cf?.id) falha(`Nenhuma conta financeira ligada à conta ${x.contaId} do BM-Bancos.`);
       const data = String(x.dataOcorrencia).slice(0, 10);
       const b = await baixar(c, s, null, 'receber', v.parcela_id, validarBaixa({
         data_pagamento: data, data_conta: x.dataCredito ? String(x.dataCredito).slice(0, 10) : data, conta_financeira_id: cf.id,
@@ -179,7 +179,7 @@ async function aplicarSaida(s: SessionData, tipo: string, x: any) {
 const LIVRE = "(status IN ('pendente','erro') OR (status = 'processando' AND atualizado_em < NOW() - INTERVAL 10 MINUTE))";
 
 /**
- * Processa um evento, se ninguém estiver com ele. Erro de regra (4xx) não volta sozinho; erro de rede/BMBancos
+ * Processa um evento, se ninguém estiver com ele. Erro de regra (4xx) não volta sozinho; erro de rede/BM-Bancos
  * volta em 2, 4, 8… minutos (até 10 tentativas). Baixa repetida (ban_ocorrencia_id único) = já processado.
  */
 export async function processarEvento(s: SessionData, id: number) {
@@ -239,11 +239,11 @@ export async function processarFila(s: SessionData, limite = 50) {
   return r;
 }
 
-// ------------------------------------------------------------------ consulta ao BMBancos
+// ------------------------------------------------------------------ consulta ao BM-Bancos
 
 const CURSOR = sha256('cursor-ocorrencias');
 
-/** Pix ativo: pergunta ao BMBancos pelo txid; pago vira evento (chave = E2E), removido/vencido muda a situação */
+/** Pix ativo: pergunta ao BM-Bancos pelo txid; pago vira evento (chave = E2E), removido/vencido muda a situação */
 async function consultarPix(s: SessionData, cob: any) {
   const [[cf]]: any = await pool.query('SELECT ban_conta_id FROM fin_contas_financeiras WHERE id = ?', [cob.conta_financeira_id]);
   const r = await bancos(s, `/pix/cobrancas/${cf.ban_conta_id}/${cob.txid}`);
@@ -255,7 +255,7 @@ async function consultarPix(s: SessionData, cob: any) {
   return { status: x.status };
 }
 
-/** Lê as ocorrências novas do BMBancos (liquidações dos boletos FIN-P…), confere os Pix ativos e roda a fila */
+/** Lê as ocorrências novas do BM-Bancos (liquidações dos boletos FIN-P…), confere os Pix ativos e roda a fila */
 async function sincronizar(s: SessionData) {
   const empresa = empresaDe(s);
   const [[cur]]: any = await pool.query("SELECT payload FROM fin_eventos WHERE empresa_id = ? AND direcao = 'entrada' AND tipo = 'bancos.cursor' AND chave_dedup = ?", [empresa, CURSOR]);
@@ -324,7 +324,7 @@ export function createRecebimentoRouter() {
   r.post('/receber/parcelas/:id/boleto', rota(async (req, _res, s) => emitirBoleto(s, req, Number(req.params.id), Number(req.body?.conta_financeira_id) || null)));
   r.post('/receber/parcelas/:id/pix', rota(async (req, _res, s) => gerarPix(s, req, Number(req.params.id), Number(req.body?.conta_financeira_id) || null)));
 
-  /** PDF do boleto, pelo BMBancos (só boleto ligado a parcela desta empresa) */
+  /** PDF do boleto, pelo BM-Bancos (só boleto ligado a parcela desta empresa) */
   r.get('/boletos/:id/pdf', rota(async (req, res, s) => {
     const [[v]]: any = await pool.query('SELECT boleto_id FROM fin_receber_parcela_boletos WHERE boleto_id = ? AND empresa_id = ?', [req.params.id, empresaDe(s)]);
     if (!v) falha('Boleto não encontrado.', 404);
@@ -341,16 +341,16 @@ export function createRecebimentoRouter() {
     return consultarPix(s, cob);
   }));
 
-  /** Tela (botão) ou agendador (Bearer FINANC_CHAVE_API + X-Empresa-Id + X-Usuario-Id, pois o BMBancos exige usuário) */
+  /** Tela (botão) ou agendador (Bearer FINANC_CHAVE_API + X-Empresa-Id + X-Usuario-Id, pois o BM-Bancos exige usuário) */
   r.post('/bancos/sincronizar', rotaModulo(async (_req, _res, s) => sincronizar(s)));
 
   /**
-   * Link para abrir o BMBancos já logado (opção "Rotinas Bancárias" do menu), como o erp-vendas abre o erp-nfe: token de 5 min no
-   * hash (não vai para logs de servidor); o BMBancos troca por uma sessão e limpa a barra. masters = endereços do Master
-   * (MASTER_URL): dentro dele, a tela manda o link só para lá, que abre o BMBancos numa aba dele.
+   * Link para abrir o BM-Bancos já logado (opção "Rotinas Bancárias" do menu), como o erp-vendas abre o erp-nfe: token de 5 min no
+   * hash (não vai para logs de servidor); o BM-Bancos troca por uma sessão e limpa a barra. masters = endereços do Master
+   * (MASTER_URL): dentro dele, a tela manda o link só para lá, que abre o BM-Bancos numa aba dele.
    */
   r.get('/bancos-link', rota(async (_req, _res, s) => {
-    if (!bancosConfigurado()) falha('Integração com o BMBancos não configurada (BANCOS_URL e BANCOS_SECRET no .env).', 503);
+    if (!bancosConfigurado()) falha('Integração com o BM-Bancos não configurada (BANCOS_URL e BANCOS_SECRET no .env).', 503);
     const sso = token(process.env.BANCOS_SECRET!, Number(s.userId), empresaDe(s));
     const masters = (process.env.MASTER_URL || '').split(',').map((m) => m.trim()).filter(Boolean).map((m) => new URL(m).origin);
     return { url: `${process.env.BANCOS_URL!.replace(/\/$/, '')}/#${new URLSearchParams({ sso })}`, masters };
@@ -371,7 +371,7 @@ export function createRecebimentoRouter() {
   r.post('/eventos/:id/reprocessar', rota(async (req, _res, s) => processarEvento(s, Number(req.params.id))));
 
   /**
-   * Webhook do BMBancos (ou de quem tiver o segredo). Corpo:
+   * Webhook do BM-Bancos (ou de quem tiver o segredo). Corpo:
    *   { empresa_id, evento: 'ocorrencia', dados: <linha de GET /api/ocorrencias> }
    *   { empresa_id, evento: 'pix', dados: { txid, endToEndId, valor, pagoEm } }
    * Responde 200 só depois de gravar em fin_eventos; repetir o mesmo aviso não baixa de novo.

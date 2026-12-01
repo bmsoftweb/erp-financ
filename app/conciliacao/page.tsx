@@ -26,7 +26,7 @@ const alternar = (set: Set<number>, id: number) => {
 };
 
 /**
- * Conciliação bancária: extrato do BMBancos à esquerda, movimentos à direita, sugestões numeradas (o mesmo número nos
+ * Conciliação bancária: extrato do BM-Bancos à esquerda, movimentos à direita, sugestões numeradas (o mesmo número nos
  * dois lados). Confirmação em lote, conciliação manual (com oferta de virar regra), linha sem par vira lançamento
  * direto ou baixa. Aba Conciliados para desfazer.
  */
@@ -113,7 +113,7 @@ export default function ConciliacaoPage() {
   return (
     <div className="flex-1 flex flex-col min-h-0 min-w-0 p-3 gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select value={conta} onChange={(e) => setConta(e.target.value ? Number(e.target.value) : '')} className={`${INPUT_CLASS} !w-56`} title="Conta financeira ligada ao BMBancos">
+        <select value={conta} onChange={(e) => setConta(e.target.value ? Number(e.target.value) : '')} className={`${INPUT_CLASS} !w-56`} title="Conta financeira ligada ao BM-Bancos">
           <option value="">Escolha a conta…</option>
           {contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
         </select>
@@ -148,7 +148,7 @@ export default function ConciliacaoPage() {
       )}
 
       {!conta ? (
-        <p className="text-sm text-stone-500">{contas.length ? 'Escolha a conta financeira.' : 'Nenhuma conta financeira ligada a uma conta do BMBancos (Cadastros › Contas financeiras). O extrato OFX é importado no BMBancos.'}</p>
+        <p className="text-sm text-stone-500">{contas.length ? 'Escolha a conta financeira.' : 'Nenhuma conta financeira ligada a uma conta do BM-Bancos (Cadastros › Contas financeiras). O extrato OFX é importado no BM-Bancos.'}</p>
       ) : aba === 'pendentes' ? (
         <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-2 gap-3">
           <ListaCrm
@@ -158,7 +158,7 @@ export default function ConciliacaoPage() {
             carregando={carregando}
             chave={(r) => r.id}
             paginar={false}
-            vazio="Nenhuma linha pendente no extrato (importe o OFX no BMBancos)."
+            vazio="Nenhuma linha pendente no extrato (importe o OFX no BM-Bancos)."
             onClique={(r) => setME((s) => alternar(s, r.id))}
             colunas={[
               { key: 'marcar', label: 'Marcar', largura: 96, fixa: true, alinhar: 'centro', render: (r) => <span onClick={(e) => e.stopPropagation()}><Toggle size="sm" checked={mE.has(r.id)} onChange={() => setME((s) => alternar(s, r.id))} title="Marcar" /></span> },

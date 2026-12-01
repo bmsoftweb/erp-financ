@@ -29,7 +29,7 @@ function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
 }
 
 /**
- * Cobrança da parcela a receber: boleto/bolecode e Pix pelo BMBancos (o financeiro só guarda o vínculo) e venda no
+ * Cobrança da parcela a receber: boleto/bolecode e Pix pelo BM-Bancos (o financeiro só guarda o vínculo) e venda no
  * cartão (parcela quitada, recebível contra o adquirente); Mensagens: envio avulso e histórico da régua.
  */
 export function CobrancaDialog({ parcela, apoio, onFechar, onMudou }: { parcela: any; apoio: Apoio; onFechar: () => void; onMudou: (m: string) => void }) {
@@ -71,9 +71,9 @@ export function CobrancaDialog({ parcela, apoio, onFechar, onMudou }: { parcela:
   const sel = (e: React.FocusEvent<HTMLInputElement>) => e.target.select();
 
   const seletorConta = (
-    <Campo rotulo="Conta (BMBancos)" span={2}>
+    <Campo rotulo="Conta (BM-Bancos)" span={2}>
       <select value={conta} onChange={(e) => setConta(e.target.value ? Number(e.target.value) : '')} className={INPUT_CLASS} data-obrigatorio="">
-        {!ligadas.length && <option value="">Nenhuma conta ligada ao BMBancos</option>}
+        {!ligadas.length && <option value="">Nenhuma conta ligada ao BM-Bancos</option>}
         {ligadas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
       </select>
     </Campo>

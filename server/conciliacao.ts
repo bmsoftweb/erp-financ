@@ -19,7 +19,7 @@ import { parear, sugerir, type RegraConc } from './sugestoes.js';
 
 async function contaConciliavel(db: Db, s: SessionData, id: number) {
   const conta = await contaDoUsuario(db, s, id);
-  if (!conta.ban_conta_id) falha(`"${conta.nome}" não está ligada a uma conta do BMBancos (Cadastros › Contas financeiras).`);
+  if (!conta.ban_conta_id) falha(`"${conta.nome}" não está ligada a uma conta do BM-Bancos (Cadastros › Contas financeiras).`);
   return conta;
 }
 
@@ -102,7 +102,7 @@ async function marcarNoBancos(s: SessionData, linhas: { id: number; referencia: 
       feitas.push(l.id);
     }
   } catch (e) {
-    for (const id of feitas) await marcarExtrato(s, id, 'desfazer').catch((x) => console.error(`Conciliação: não desfez a linha ${id} no BMBancos: ${x.message}`));
+    for (const id of feitas) await marcarExtrato(s, id, 'desfazer').catch((x) => console.error(`Conciliação: não desfez a linha ${id} no BM-Bancos: ${x.message}`));
     throw e;
   }
 }

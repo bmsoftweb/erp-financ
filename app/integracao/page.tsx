@@ -23,7 +23,7 @@ function resumo(e: any) {
   return '';
 }
 
-/** Fila de integração com o BMBancos: liquidações de boleto, Pix recebidos e instruções enviadas, com retentativa */
+/** Fila de integração com o BM-Bancos: liquidações de boleto, Pix recebidos e instruções enviadas, com retentativa */
 export default function IntegracaoPage() {
   const [status, setStatus] = useState('');
   const [linhas, setLinhas] = useState<any[]>([]);
@@ -48,7 +48,7 @@ export default function IntegracaoPage() {
     setSincronizando(true);
     try {
       const r: any = await api('/api/financ/bancos/sincronizar', 'POST');
-      setOk(`BMBancos: ${r.lidas} ocorrência(s) lida(s), ${r.baixadas} boleto(s) e ${r.pix} Pix baixado(s); fila: ${r.fila.processados} enviado(s).`);
+      setOk(`BM-Bancos: ${r.lidas} ocorrência(s) lida(s), ${r.baixadas} boleto(s) e ${r.pix} Pix baixado(s); fila: ${r.fila.processados} enviado(s).`);
       if (r.erros.length) setErro(r.erros.slice(0, 5).join('\n'));
       await carregar();
     } catch (e: any) {
@@ -73,9 +73,9 @@ export default function IntegracaoPage() {
               <option value="">Todas</option>
               {Object.keys(STATUS).map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
-            <button type="button" disabled={sincronizando} onClick={() => void sincronizar()} title="Buscar no BMBancos" data-dica-desc="Lê as liquidações novas dos boletos, confere os Pix em aberto e manda as instruções pendentes"
+            <button type="button" disabled={sincronizando} onClick={() => void sincronizar()} title="Buscar no BM-Bancos" data-dica-desc="Lê as liquidações novas dos boletos, confere os Pix em aberto e manda as instruções pendentes"
               className="h-[34px] flex items-center gap-1.5 px-3 rounded-lg text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 cursor-pointer disabled:opacity-40">
-              <RefreshCw className={`w-4 h-4 ${sincronizando ? 'animate-spin' : ''}`} /> Buscar no BMBancos
+              <RefreshCw className={`w-4 h-4 ${sincronizando ? 'animate-spin' : ''}`} /> Buscar no BM-Bancos
             </button>
           </div>
         )}

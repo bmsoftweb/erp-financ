@@ -31,16 +31,16 @@ copiado do erp-compras. Mesmo banco do ERP (`bmerp_000000`), aberto pelo erp-mas
   `saldosEspecie` dá o esperado por espécie. Fechamento por espécie: **só a diferença do dinheiro vira quebra**; as outras e
   os comprovantes de cartão (× `fin_cartao_transacoes.caixa_sessao_id`, gravado em `registrarTransacao`) só ficam registradas
   no JSON `contagem` da sessão. Menu "Rotinas Bancárias" (`externo` no `Sidebar`): `GET /api/financ/bancos-link` devolve o
-  BMBancos com `#sso=<token de 5 min>` (como o erp-vendas abre o erp-nfe; no Master, `bm:abrir-modulo` com sigla BAN);
-  o BMBancos troca o token em `POST /api/sessao/renovar`. `server/conciliacao.ts` lê `ban_extrato_lancamentos`
-  (só leitura) e muda a situação da linha pelo BMBancos (`server/bancos.ts`, token HMAC com `BANCOS_SECRET`, como no
+  BM-Bancos com `#sso=<token de 5 min>` (como o erp-vendas abre o erp-nfe; no Master, `bm:abrir-modulo` com sigla BAN);
+  o BM-Bancos troca o token em `POST /api/sessao/renovar`. `server/conciliacao.ts` lê `ban_extrato_lancamentos`
+  (só leitura) e muda a situação da linha pelo BM-Bancos (`server/bancos.ts`, token HMAC com `BANCOS_SECRET`, como no
   erp-pdv); `server/sugestoes.ts` (função pura das sugestões e dos pares N:N, teste em `sugestoes.test.ts`).
   `server/relatorios.ts`: fluxo de caixa (realizado + previsto + projetado, vencidas à parte), DRE caixa/competência,
   aging, extrato por pessoa, baixas, encargos, previsto × realizado. `server/datas.ts`: datas puras (recorrência).
-  O OFX é importado no BMBancos (Extratos), não aqui.
-- Fase 3 (recebimento automático): `server/recebimento.ts` emite boleto (`POST /api/boletos` do BMBancos com
+  O OFX é importado no BM-Bancos (Extratos), não aqui.
+- Fase 3 (recebimento automático): `server/recebimento.ts` emite boleto (`POST /api/boletos` do BM-Bancos com
   `referencia = FIN-P<parcela>-<seq>`, vínculo em `fin_receber_parcela_boletos`) e Pix `cob` (`fin_pix_cobrancas`; o
-  BMBancos não tem cobv nem Pix Automático); liquidação por `GET /api/ocorrencias?desde=` (cursor numa linha
+  BM-Bancos não tem cobv nem Pix Automático); liquidação por `GET /api/ocorrencias?desde=` (cursor numa linha
   `bancos.cursor` de `fin_eventos`), por consulta do txid e pelo webhook `POST /api/financ/webhooks/bancos`
   (`FINANC_WEBHOOK_SECRET`). Todo evento passa por `fin_eventos` (chave_dedup; 4xx não volta, 5xx volta em 2^n min).
   `server/eventos.ts`: fila de saída (instruções) usada dentro das transações de baixas/titulos/acordos.
@@ -97,8 +97,8 @@ copiado do erp-compras. Mesmo banco do ERP (`bmerp_000000`), aberto pelo erp-mas
   `20261125_002_fin_caixa_terminais` para os computadores de caixa; `20261125_003_fin_especies_caixa` para as espécies).
 
 ## Pendências (fases do prompt)
-- Fases 2, 3 e 4 feitas; conciliação, boleto e Pix ponta a ponta só com BMBancos configurado (`BANCOS_URL`/`BANCOS_SECRET`)
-  e uma conta do BMBancos na empresa. Sem agendador: a busca no BMBancos é pelo botão ou por um cron chamando
+- Fases 2, 3 e 4 feitas; conciliação, boleto e Pix ponta a ponta só com BM-Bancos configurado (`BANCOS_URL`/`BANCOS_SECRET`)
+  e uma conta do BM-Bancos na empresa. Sem agendador: a busca no BM-Bancos é pelo botão ou por um cron chamando
   `POST /api/financ/bancos/sincronizar` com a chave de API + `X-Empresa-Id` + `X-Usuario-Id`.
 - Fase 4 feita; o teste da régua no teste-banco só roda com `COBRANCA_SIMULAR=1` no servidor e no teste. O cron de 15 min
   exige plano Pro na Vercel (no Hobby o cron é diário).

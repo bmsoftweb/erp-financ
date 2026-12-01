@@ -2,6 +2,11 @@
 
 Mais recente primeiro. PATCH a cada envio ao GitHub; MAJOR/MINOR só quando pedido.
 
+## 0.1.4 — 2026-11-30
+
+- O concentrador bancário (erp-bancos) passa a se chamar "BM-Bancos": subtítulos de Integração bancária e Conciliação
+  bancária, textos dessas telas, cobrança da parcela e mensagens de erro.
+
 ## 0.1.3 — 2026-11-30
 
 - Menu: opção "Rotinas Bancárias" (grupo Financeiro), que abre o BMBancos (erp-bancos) já logado, como o erp-vendas abre o

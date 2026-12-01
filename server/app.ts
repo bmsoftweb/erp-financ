@@ -24,7 +24,7 @@ import { responderErro } from './http.js';
  */
 export function createApp() {
   const app = express();
-  // Corpo bruto guardado para conferir a assinatura do webhook do BMBancos
+  // Corpo bruto guardado para conferir a assinatura do webhook do BM-Bancos
   app.use(express.json({ limit: '2mb', verify: (req, _res, buf) => void ((req as any).rawBody = buf) }));
 
   app.use('/api', createAuthRouter());

@@ -3,7 +3,7 @@ import { empresaDe, usuarioDe, type Db } from './comum.js';
 import type { SessionData } from './session.js';
 
 /**
- * fin_eventos: entrada (webhook/consulta do BMBancos) e saída (instruções ao BMBancos), com idempotência pela
+ * fin_eventos: entrada (webhook/consulta do BM-Bancos) e saída (instruções ao BM-Bancos), com idempotência pela
  * chave_dedup e retentativa exponencial. O processamento fica em recebimento.ts; aqui só o que grava a fila,
  * para baixas.ts e titulos.ts usarem dentro da transação deles sem import circular.
  */
