@@ -64,7 +64,7 @@ export function validar<T extends z.ZodTypeAny>(schema: T, corpo: unknown): z.ou
 
 /** Título a receber montado da venda (ven_vendas + ven_venda_parcelas): o erp-vendas só manda o id */
 async function deVenda(db: Db, empresa: number, vendaId: number): Promise<DadosTitulo> {
-  const [[v]]: any = await db.query('SELECT id, numero, pessoa_id, data_emissao, valor_total, status FROM ven_vendas WHERE id = ? AND empresa_id = ?', [vendaId, empresa]);
+  const [[v]]: any = await db.query('SELECT id, numero, pessoa_id, data_emissao, valor_total, status, conta_boleto_id FROM ven_vendas WHERE id = ? AND empresa_id = ?', [vendaId, empresa]);
   if (!v) falha('Venda não encontrada nesta empresa.', 404);
   if (v.status === 'cancelada' || v.status === 'rejeitada') falha(`Venda ${v.numero} ${v.status}: não gera título.`);
   if (!v.pessoa_id) falha(`Venda ${v.numero} sem cliente.`);
@@ -75,7 +75,11 @@ async function deVenda(db: Db, empresa: number, vendaId: number): Promise<DadosT
     pessoa_id: v.pessoa_id, origem: 'venda', origem_id: v.id, numero_documento: `Venda ${v.numero}`,
     data_emissao: String(v.data_emissao).slice(0, 10), valor_total: ps.reduce((a: Decimal, p: any) => a.plus(p.valor), new Decimal(0)).toFixed(2),
     historico: `Venda ${v.numero}`,
-    parcelas: ps.map((p: any) => ({ vencimento: String(p.vencimento).slice(0, 10), valor: String(p.valor), documento: `${v.numero}/${p.numero}`, forma_pagamento: p.forma_pagamento, origem_parcela_id: p.id })),
+    // Boleto: o banco escolhido na venda (vem do plano de pagamento do erp-vendas); sem ele, a conta padrão da forma
+    parcelas: ps.map((p: any) => ({
+      vencimento: String(p.vencimento).slice(0, 10), valor: String(p.valor), documento: `${v.numero}/${p.numero}`, forma_pagamento: p.forma_pagamento, origem_parcela_id: p.id,
+      ...(p.forma_pagamento === 'Boleto' && v.conta_boleto_id && { conta_financeira_id: Number(v.conta_boleto_id) }),
+    })),
   };
 }
 

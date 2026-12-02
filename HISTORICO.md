@@ -2,6 +2,11 @@
 
 Mais recente primeiro. PATCH a cada envio ao GitHub; MAJOR/MINOR só quando pedido.
 
+## 0.1.5 — 2026-12-02
+
+- Título da venda (erp-vendas): as parcelas em Boleto usam o banco escolhido na venda (`ven_vendas.conta_boleto_id`, que vem
+  do plano de pagamento ou do pedido); sem ele, continua a conta padrão da forma Boleto.
+
 ## 0.1.4 — 2026-11-30
 
 - O concentrador bancário (erp-bancos) passa a se chamar "BM-Bancos": subtítulos de Integração bancária e Conciliação
