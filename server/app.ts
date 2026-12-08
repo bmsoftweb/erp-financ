@@ -1,5 +1,6 @@
 import express from 'express';
 import { createAuthRouter } from './auth.js';
+import { conferirModulo } from './moduloLiberado.js';
 import { createPesquisasRouter } from './pesquisas.js';
 import { createCadastrosRouter } from './cadastros.js';
 import { createTitulosRouter } from './titulos.js';
@@ -27,6 +28,7 @@ export function createApp() {
   // Corpo bruto guardado para conferir a assinatura do webhook do BM-Bancos
   app.use(express.json({ limit: '2mb', verify: (req, _res, buf) => void ((req as any).rawBody = buf) }));
 
+  app.use('/api', conferirModulo); // módulo liberado para a empresa e o usuário (BM-Master)
   app.use('/api', createAuthRouter());
   app.use('/api', createPesquisasRouter());
   // Operador de caixa: fora das rotas do caixa e do receber, 403; dentro, preso ao caixa do computador (fin_caixa_terminais).

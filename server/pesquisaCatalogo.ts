@@ -119,13 +119,13 @@ export const CATALOGOS: Record<string, Catalogo> = {
       categoria: { label: 'Categoria', sql: 'ca.nome', usa: 'cad_produtos_categorias.nome', largura: 140, busca: 'contem' },
       ncm: { label: 'NCM', sql: 'pr.ncm', usa: 'cad_produtos.ncm', alinhar: 'centro', largura: 90, busca: 'inicio' },
       unidade: { label: 'Un', sql: "COALESCE(um.sigla, 'UN')", usa: 'cad_produtos_unidades_medida.sigla', alinhar: 'centro', largura: 56, visivel: true },
-      // Saldo livre (quantidade − reservado) nas localizações da filial
+      // Saldo livre (quantidade − reservado) nas localizações da filial, fora as virtuais e as em poder de terceiros
       estoque: {
         label: 'Disponível', formato: 'qtd', alinhar: 'numero', largura: 100, visivel: true, comEmpresa: true,
         sql: `(SELECT COALESCE(SUM(s.quantidade - s.reservado), 0) FROM est_estoque_saldo s
            JOIN cad_produtos_lotes l ON l.id = s.lote_id
            JOIN cad_produtos_localizacoes lc ON lc.id = s.localizacao_id
-          WHERE l.produto_id = pr.id AND lc.empresa_id = ?)`,
+          WHERE l.produto_id = pr.id AND lc.empresa_id = ? AND lc.tipo NOT IN ('virtual', 'terceiros'))`,
       },
       iat: { label: 'IAT', sql: 'pr.iat', usa: 'cad_produtos.iat', alinhar: 'centro', largura: 50 },
       preco_venda: { label: 'Preço', sql: 'pr.preco_venda', usa: 'cad_produtos.preco_venda', formato: 'moeda', alinhar: 'numero', largura: 100, visivel: true },
