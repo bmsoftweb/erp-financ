@@ -2,6 +2,14 @@
 
 Mais recente primeiro. PATCH a cada envio ao GitHub; MAJOR/MINOR só quando pedido.
 
+## 0.1.6 — 2026-12-07
+
+- Prorrogar parcela com boleto: o novo vencimento vai ao BM-Bancos na hora (antes ficava na fila até a rodada seguinte).
+- Consulta de Pix: os 100 mais novos que valem ou venceram há menos de 30 dias (antes os 100 mais antigos em aberto, e Pix esquecidos escondiam os novos).
+- Data e hora da cobrança Pix, da Integração bancária, da Régua e das Mensagens sempre no horário de Brasília, qualquer que seja o fuso do servidor.
+- Título da venda paga em dinheiro com troco: o valor a receber é o da venda, sem o troco.
+- Login: usuário de grupo com a edição Lite (marcada no BM-Master em Grupos, `sys_grupos.config.edicao`) não entra mais neste módulo e é avisado para usar o BM-ERP Lite. Grupo sem a marca entra como antes.
+
 ## 0.1.5 — 2026-12-02
 
 - Título da venda (erp-vendas): as parcelas em Boleto usam o banco escolhido na venda (`ven_vendas.conta_boleto_id`, que vem

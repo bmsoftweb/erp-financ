@@ -399,7 +399,8 @@ export function createCobrancaRouter() {
     if (q.de) where.push('DATE(e.criado_em) >= ?'), p.push(String(q.de));
     if (q.ate) where.push('DATE(e.criado_em) <= ?'), p.push(String(q.ate));
     const [l] = await pool.query(
-      `SELECT e.id, e.parcela_id, e.pessoa_id, e.canal, e.destino, e.etapa_id, e.status, e.erro, e.agrupamento, e.agendado_para, e.enviado_em, e.status_em, e.criado_em,
+      `SELECT e.id, e.parcela_id, e.pessoa_id, e.canal, e.destino, e.etapa_id, e.status, e.erro, e.agrupamento, DATE_FORMAT(e.agendado_para, '%Y-%m-%d %H:%i') AS agendado_para, DATE_FORMAT(e.enviado_em, '%Y-%m-%d %H:%i') AS enviado_em,
+              DATE_FORMAT(e.status_em, '%Y-%m-%d %H:%i') AS status_em, DATE_FORMAT(e.criado_em, '%Y-%m-%d %H:%i') AS criado_em,
               pe.nome AS pessoa_nome, m.nome AS modelo_nome, r.evento, r.dias_relativos, p.numero, p.total_parcelas, p.vencimento, p.saldo, p.titulo_id,
               COALESCE(t.numero_documento, p.documento) AS documento, u.login AS usuario_nome
          FROM fin_cobranca_envios e JOIN cad_pessoas pe ON pe.id = e.pessoa_id JOIN fin_receber_parcelas p ON p.id = e.parcela_id

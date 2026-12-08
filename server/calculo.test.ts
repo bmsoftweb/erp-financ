@@ -1,6 +1,6 @@
 // Casos obrigatórios da baixa parcial (têm que bater no centavo): npx tsx server/calculo.test.ts
 import assert from 'node:assert/strict';
-import { calcularBaixa, valorParaPrincipal, totalDoDia, diasAtraso } from './calculo.js';
+import { calcularBaixa, valorParaPrincipal, totalDoDia, diasAtraso, semTroco } from './calculo.js';
 
 const base = { vencimento: '2026-03-10', multaPct: 2, jurosMesPct: 1 };
 
@@ -79,5 +79,12 @@ assert.deepEqual([rDisp.valorMulta, rDisp.valorJuros, rDisp.valorDispensado, rDi
 // Carência: dentro dela não há atraso; passou, conta desde o vencimento
 assert.equal(diasAtraso('2026-03-10', '2026-03-13', 3), 0);
 assert.equal(diasAtraso('2026-03-10', '2026-03-14', 3), 4);
+
+// Troco: venda de 90,00 paga com 100,00 em dinheiro = 90,00 a receber; só sai do dinheiro, e sem troco nada muda
+const pag = (forma_pagamento: string, valor: string) => ({ forma_pagamento, valor });
+assert.deepEqual(semTroco([pag('Dinheiro', '100.00')], '90.00'), [pag('Dinheiro', '90.00')]);
+assert.deepEqual(semTroco([pag('PIX', '50.00'), pag('Dinheiro', '50.00')], '90.10'), [pag('PIX', '50.00'), pag('Dinheiro', '40.10')]);
+assert.deepEqual(semTroco([pag('Dinheiro', '5.00'), pag('Dinheiro', '50.00')], '45.00'), [pag('Dinheiro', '45.00')]);
+assert.deepEqual(semTroco([pag('Boleto', '45.00'), pag('Dinheiro', '45.00')], '90.00'), [pag('Boleto', '45.00'), pag('Dinheiro', '45.00')]);
 
 console.log('calculo.test: ok');

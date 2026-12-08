@@ -30,11 +30,13 @@ const SQL_USUARIO = `
     FROM sys_usuarios u
    WHERE u.ativo = 1 AND LOWER(TRIM(u.login)) = ? LIMIT 1`;
 
+// edicao 'lite' (sys_grupos.config, marcada no Master em Grupos): o grupo usa o BM-ERP Lite (erp-all-in-one), não os módulos
 const SQL_FILIAL = `
-  SELECT e.id, COALESCE(NULLIF(e.nome_fantasia, ''), e.razao_social) AS nome, e.grupo_id, g.nome AS grupo_nome
+  SELECT e.id, COALESCE(NULLIF(e.nome_fantasia, ''), e.razao_social) AS nome, e.grupo_id, g.nome AS grupo_nome,
+         JSON_UNQUOTE(JSON_EXTRACT(IF(JSON_VALID(g.config), g.config, '{}'), '$.edicao')) AS edicao
     FROM sys_empresas e LEFT JOIN sys_grupos g ON g.id = e.grupo_id`;
 
-export type Filial = { id: number; nome: string; grupo_id: number; grupo_nome: string | null };
+export type Filial = { id: number; nome: string; grupo_id: number; grupo_nome: string | null; edicao: string | null };
 
 /** Erro de acesso: a mensagem vai para o usuário */
 export class ErroAcesso extends Error {
@@ -76,7 +78,9 @@ export async function autenticar(login: string, senha: string): Promise<{ u: any
     // Senha em formato legado passa para bcrypt
     if (!ehBcrypt(gravada)) await masterPool.query('UPDATE sys_usuarios SET senha_hash = ? WHERE id = ?', [bcrypt.hashSync(senha, 10), u.id]).catch(() => {});
   }
-  const filiais = await filiaisDo(u);
+  const todas = await filiaisDo(u);
+  const filiais = todas.filter((f) => f.edicao !== 'lite');
+  if (todas.length && !filiais.length) throw new ErroAcesso(403, 'Sua empresa usa o BM-ERP Lite: entre por ele.');
   if (!filiais.length) throw new ErroAcesso(403, 'Nenhuma empresa liberada para este usuário.');
   return { u, filiais };
 }

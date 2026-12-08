@@ -279,7 +279,8 @@ async function sincronizar(s: SessionData) {
     );
     if ((d.ocorrencias ?? []).length < 500) break;
   }
-  const [ativos]: any = await pool.query("SELECT * FROM fin_pix_cobrancas WHERE empresa_id = ? AND status = 'ativa' ORDER BY id LIMIT 100", [empresa]);
+  // Pix não pago continua "ativa" no banco: só os recentes, dos novos para os antigos, senão 100 esquecidos escondem os de hoje
+  const [ativos]: any = await pool.query("SELECT * FROM fin_pix_cobrancas WHERE empresa_id = ? AND status = 'ativa' AND expira_em > NOW() - INTERVAL 30 DAY ORDER BY id DESC LIMIT 100", [empresa]);
   for (const cob of ativos) {
     const x: any = await consultarPix(s, cob).catch((e) => ({ erro: e?.message }));
     if (x.status === 'processado' && !x.repetido) r.pix++;
@@ -312,8 +313,9 @@ export function createRecebimentoRouter() {
         WHERE v.parcela_id = ? AND v.empresa_id = ? ORDER BY v.id DESC`,
       [req.params.id, empresa],
     );
+    // Hora como texto: em Date, ela mudaria conforme o fuso do servidor
     const [pix] = await pool.query(
-      `SELECT x.id, x.txid, x.tipo, x.valor, x.pix_emv, x.status, x.expira_em, x.pago_em, x.e2e_id, x.criado_em, cf.nome AS conta_nome
+      `SELECT x.id, x.txid, x.tipo, x.valor, x.pix_emv, x.status, DATE_FORMAT(x.expira_em, '%Y-%m-%d %H:%i') AS expira_em, DATE_FORMAT(x.pago_em, '%Y-%m-%d %H:%i') AS pago_em, x.e2e_id, x.criado_em, cf.nome AS conta_nome
          FROM fin_pix_cobrancas x JOIN fin_contas_financeiras cf ON cf.id = x.conta_financeira_id
         WHERE x.parcela_id = ? AND x.empresa_id = ? ORDER BY x.id DESC`,
       [req.params.id, empresa],
@@ -362,7 +364,8 @@ export function createRecebimentoRouter() {
     if (req.query.status) where.push('status = ?'), p.push(String(req.query.status));
     if (req.query.direcao) where.push('direcao = ?'), p.push(String(req.query.direcao));
     const [l] = await pool.query(
-      `SELECT id, direcao, tipo, status, tentativas, proxima_tentativa, ultimo_erro, processado_em, criado_em, payload FROM fin_eventos WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT 1000`,
+      `SELECT id, direcao, tipo, status, tentativas, DATE_FORMAT(proxima_tentativa, '%Y-%m-%d %H:%i') AS proxima_tentativa, ultimo_erro,
+              DATE_FORMAT(processado_em, '%Y-%m-%d %H:%i') AS processado_em, DATE_FORMAT(criado_em, '%Y-%m-%d %H:%i') AS criado_em, payload FROM fin_eventos WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT 1000`,
       p,
     );
     return l;

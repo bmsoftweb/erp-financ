@@ -9,7 +9,7 @@ import {
   conferirClassificacao, somarDias, type Db, type Lado,
 } from './comum.js';
 import { distribuir, fecha100 } from './rateio.js';
-import { totalDoDia, jurosDoDia, diasAtraso } from './calculo.js';
+import { totalDoDia, jurosDoDia, diasAtraso, semTroco } from './calculo.js';
 import { instruirBoletos, processarAgora } from './eventos.js';
 
 /**
@@ -69,7 +69,8 @@ async function deVenda(db: Db, empresa: number, vendaId: number): Promise<DadosT
   if (v.status === 'cancelada' || v.status === 'rejeitada') falha(`Venda ${v.numero} ${v.status}: não gera título.`);
   if (!v.pessoa_id) falha(`Venda ${v.numero} sem cliente.`);
   // "Sem pagamento" (tPag 90, NFC-e dos 180 dias) não é conta a receber
-  const [ps]: any = await db.query("SELECT id, numero, vencimento, forma_pagamento, valor FROM ven_venda_parcelas WHERE venda_id = ? AND forma_pagamento <> 'Sem pagamento' ORDER BY numero", [vendaId]);
+  const [pagas]: any = await db.query("SELECT id, numero, vencimento, forma_pagamento, valor FROM ven_venda_parcelas WHERE venda_id = ? AND forma_pagamento <> 'Sem pagamento' ORDER BY numero", [vendaId]);
+  const ps = semTroco<any>(pagas, v.valor_total);
   if (!ps.length) falha(`Venda ${v.numero} sem parcelas a receber.`);
   return {
     pessoa_id: v.pessoa_id, origem: 'venda', origem_id: v.id, numero_documento: `Venda ${v.numero}`,
@@ -378,7 +379,7 @@ export function createTitulosRouter() {
     const lado = ladoDe(req.params.lado);
     const L = LADOS[lado];
     const d = validar(schemaProrrogar, req.body);
-    return transacao(async (c) => {
+    await transacao(async (c) => {
       const [[p]]: any = await c.query(`SELECT * FROM ${L.parcelas} WHERE id = ? AND empresa_id = ? FOR UPDATE`, [req.params.id, empresaDe(s)]);
       if (!p) falha('Parcela não encontrada.', 404);
       if (p.status !== 'aberta' && p.status !== 'parcial') falha(`Parcela ${p.status}: não pode ser prorrogada.`);

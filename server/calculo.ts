@@ -162,3 +162,16 @@ export const totalDoDia = (e: Omit<EntradaBaixa, 'valorPago'>): string => txt(en
 
 /** Juros devidos no dia (lista de parcelas) */
 export const jurosDoDia = (e: Omit<EntradaBaixa, 'valorPago'>): string => txt(encargos(e).J);
+
+/** O pagamento em dinheiro guarda o valor entregue (vai na nota com o troco): a receber é só o que fica na loja */
+export function semTroco<P extends { valor: any; forma_pagamento: string }>(parcelas: P[], total: string): P[] {
+  let troco = Decimal.max(0, parcelas.reduce((s, p) => s.plus(p.valor), new Decimal(0)).minus(total));
+  return parcelas
+    .map((p) => {
+      if (p.forma_pagamento !== 'Dinheiro') return p;
+      const tira = Decimal.min(troco, p.valor);
+      troco = troco.minus(tira);
+      return { ...p, valor: new Decimal(p.valor).minus(tira).toFixed(2) };
+    })
+    .filter((p) => Number(p.valor) > 0);
+}
