@@ -30,7 +30,7 @@ const SQL_USUARIO = `
     FROM sys_usuarios u
    WHERE u.ativo = 1 AND LOWER(TRIM(u.login)) = ? LIMIT 1`;
 
-// edicao 'lite' (sys_grupos.config, marcada no Master em Grupos): o grupo usa o BM-ERP Lite (erp-all-in-one), não os módulos
+// edicao 'lite' (sys_grupos.config, marcada no Master em Grupos): o grupo usa o BM-ERP Lite (erp-lite), não os módulos
 const SQL_FILIAL = `
   SELECT e.id, COALESCE(NULLIF(e.nome_fantasia, ''), e.razao_social) AS nome, e.grupo_id, g.nome AS grupo_nome,
          JSON_UNQUOTE(JSON_EXTRACT(IF(JSON_VALID(g.config), g.config, '{}'), '$.edicao')) AS edicao

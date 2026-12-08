@@ -2,6 +2,10 @@
 
 Mais recente primeiro. PATCH a cada envio ao GitHub; MAJOR/MINOR só quando pedido.
 
+## 0.1.7 — 2026-12-07
+
+- Comentário do login com o nome novo do BM-ERP Lite (erp-lite). Nada muda no uso.
+
 ## 0.1.6 — 2026-12-07
 
 - Prorrogar parcela com boleto: o novo vencimento vai ao BM-Bancos na hora (antes ficava na fila até a rodada seguinte).
