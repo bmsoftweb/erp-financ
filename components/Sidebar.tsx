@@ -10,7 +10,7 @@ import {
 import { useTheme } from '@/context/ThemeContext';
 import { fecharNoMaster } from '@/lib/origemMaster';
 import { AvisoErro } from '@/components/AvisoErro';
-import { api } from '@/lib/api';
+import { api, comTema } from '@/lib/api';
 
 const CHAVE_RECOLHIDO = 'financ_menu_recolhido';
 
@@ -101,7 +101,7 @@ export default function Sidebar({ userName, restrito }: SidebarProps) {
     const aba = window.open('', '_blank');
     if (aba) aba.opener = null;
     try {
-      const { url } = await api<{ url: string }>(rotaApi);
+      const url = comTema((await api<{ url: string }>(rotaApi)).url);
       if (aba) aba.location.href = url;
       else if (!window.open(url, '_blank', 'noopener')) setErro('O navegador bloqueou a nova aba: libere as janelas pop-up deste endereço.');
     } catch (e: any) {

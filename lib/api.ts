@@ -66,3 +66,10 @@ export const foneBr = (v: any) => {
   const d = String(v ?? '').replace(/\D/g, '');
   return d.length === 10 || d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}` : String(v ?? '');
 };
+
+/** Link de outro módulo com o modo claro/escuro desta tela (?tema=): o módulo aberto segue o mesmo */
+export const comTema = (url: string) => {
+  const u = new URL(url);
+  u.searchParams.set('tema', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+  return u.toString();
+};
