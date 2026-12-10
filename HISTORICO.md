@@ -2,6 +2,10 @@
 
 Mais recente primeiro. PATCH a cada envio ao GitHub; MAJOR/MINOR só quando pedido.
 
+## 0.1.11 — 2026-12-10
+
+- Entrada automática (`/api/entrar`): aceita `ir=/<tela>` e abre o módulo direto nela (cards de tela do organograma do Master).
+
 ## 0.1.10 — 2026-12-10
 
 - Modo claro/escuro: Rotinas Bancárias abre o BM-Bancos no mesmo modo do Financeiro (`comTema` em `lib/api.ts`).

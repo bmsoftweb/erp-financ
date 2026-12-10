@@ -48,8 +48,10 @@ export function createAuthRouter() {
       await abrirSessao(req, res, u, f);
       // master=1: ao Sair, fecha a aba do Master (lib/origemMaster.ts); tema do Master (light/dark): a tela inicial
       // aplica e guarda (context/ThemeContext.tsx)
+      // ir=/<tela>: abre direto numa tela do menu (card do organograma do Master); só caminho simples do próprio app
       const tema = q.get('tema');
-      return redirecionar(res, tema === 'light' || tema === 'dark' ? `/?master=1&tema=${tema}` : '/?master=1');
+      const ir = /^\/[a-z0-9-]{1,40}$/.test(q.get('ir') ?? '') ? q.get('ir') : '/';
+      return redirecionar(res, tema === 'light' || tema === 'dark' ? `${ir}?master=1&tema=${tema}` : `${ir}?master=1`);
     } catch (err: any) {
       const mensagem = err instanceof ErroAcesso ? err.message : 'Erro ao entrar no Financeiro. Tente novamente.';
       if (!(err instanceof ErroAcesso)) console.error('Entrada pelo Master:', err);
