@@ -62,13 +62,18 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
   },
 ];
 
+/** Opções do menu (href) do catálogo do Master (TELAS_MODULOS.FIN); a ordem é a do menu */
+export const OPCOES_MENU = GRUPOS.flatMap((g) => g.itens.flatMap((i) => (i.href ? [i.href] : [])));
+
 interface SidebarProps {
   userName: string;
+  /** Opções liberadas pelo perfil (sys_perfis.acessos); null = todas */
+  opcoes?: string[] | null;
   /** Operador de caixa: menu só com Caixa e Contas a receber */
   restrito?: boolean;
 }
 
-export default function Sidebar({ userName, restrito }: SidebarProps) {
+export default function Sidebar({ userName, restrito, opcoes }: SidebarProps) {
   const [mobileAberto, setMobileAberto] = useState(false);
   // Desktop: recolhido (só os ícones), lembrado neste navegador
   const [recolhido, setRecolhido] = useState(() => {
@@ -157,7 +162,10 @@ export default function Sidebar({ userName, restrito }: SidebarProps) {
 
       {/* Navegação */}
       <div className="flex-1 overflow-y-auto py-4">
-        {(restrito ? GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((x) => !!x.href && TELAS_CAIXA.includes(x.href)) })).filter((g) => g.itens.length) : GRUPOS).map((g, i) => (
+        {(restrito ? GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((x) => !!x.href && TELAS_CAIXA.includes(x.href)) })).filter((g) => g.itens.length) : GRUPOS)
+          .map((g) => ({ ...g, itens: opcoes ? g.itens.filter((x) => !x.href || opcoes.includes(x.href)) : g.itens }))
+          .filter((g) => g.itens.length)
+          .map((g, i) => (
           <div key={g.titulo} className={i ? 'pt-3' : ''}>
             {rec ? (
               i ? <div className="mx-4 mb-2 border-t border-stone-200 dark:border-stone-800" /> : null

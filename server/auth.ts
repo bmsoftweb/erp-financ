@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { abrirSessao, ErroAcesso } from './acessoErp.js';
-import { autenticarNoModulo as autenticar } from './moduloLiberado.js';
+import { autenticarNoModulo as autenticar, opcoesDoPerfil } from './moduloLiberado.js';
 import { getIronSession } from 'iron-session';
 import { bancoDeQuemEntra } from './banco.js';
 import { masterPool } from './db.js';
@@ -100,7 +100,7 @@ export function createAuthRouter() {
     try {
       const session = await getIronSession<SessionData>(req, res, sessionOptions);
       if (!session.isLoggedIn) return res.status(401).json({ isLoggedIn: false });
-      return res.json({ ...session, caixaRestrito: await caixaRestrito(session) });
+      return res.json({ ...session, caixaRestrito: await caixaRestrito(session), opcoes: await opcoesDoPerfil(Number(session.userId)) });
     } catch (error: any) {
       return res.status(500).json({ error: error.message });
     }

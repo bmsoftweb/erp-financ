@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import Sidebar, { TELAS_CAIXA } from '@/components/Sidebar';
+import Sidebar, { OPCOES_MENU, TELAS_CAIXA } from '@/components/Sidebar';
 import { TelaHeader } from '@/components/TelaHeader';
 import { RodapeSistema } from '@/components/RodapeSistema';
 import { api } from '@/lib/api';
@@ -65,6 +65,8 @@ export const LayoutApp: React.FC = () => {
   const [nome, setNome] = useState('');
   // null = ainda não sabe; a tela só abre depois, para o operador de caixa não ver nada de outra rotina
   const [restrito, setRestrito] = useState<boolean | null>(null);
+  // Opções liberadas pelo perfil (null = todas)
+  const [opcoes, setOpcoes] = useState<string[] | null>(null);
   const [info, setInfo] = useState<Terminal | null>(null);
   const terminal = info?.conta_financeira_id ?? null;
   const recarregarTerminal = useCallback(() => void api('/api/financ/caixa/terminal').then((r) => setInfo(r.terminal)).catch(() => {}), []);
@@ -87,9 +89,15 @@ export const LayoutApp: React.FC = () => {
         if (!u) return;
         setNome(u.userName || '');
         setEmpresa(u.empresaNome);
+        setOpcoes(u.opcoes ?? null);
       })
       .catch(() => setRestrito(false));
   }, []);
+
+  // Opção do catálogo que o perfil não libera: vai para a primeira liberada (ou avisa que não há nenhuma)
+  const opcao = OPCOES_MENU.find((h) => pathname.startsWith(h));
+  const bloqueada = !!opcoes && !!opcao && !opcoes.includes(opcao);
+  const primeira = opcoes ? OPCOES_MENU.find((h) => opcoes.includes(h)) : undefined;
 
   const tela = TELAS[pathname] ?? { titulo: '', subtitulo: '' };
   return (
@@ -97,11 +105,13 @@ export const LayoutApp: React.FC = () => {
     <TerminalCtx.Provider value={[terminal, setTerminal, info, recarregarTerminal]}>
     <RefreshCtx.Provider value={{ registrar }}>
       <div className="min-h-screen bg-elegant-bg font-sans text-elegant-text">
-        <Sidebar userName={nome || 'Admin'} restrito={!!restrito} />
+        <Sidebar userName={nome || 'Admin'} restrito={!!restrito} opcoes={opcoes} />
         <div className="lg:ml-[var(--larg-menu)] h-screen flex flex-col min-w-0 overflow-hidden">
           {!tela.semCabecalho && <TelaHeader titulo={tela.titulo} subtitulo={tela.subtitulo} empresaNome={empresa} onRefresh={refresh ?? undefined} />}
           <div className="flex-1 min-h-0 flex flex-col">
-            {restrito === null ? null : restrito && !TELAS_CAIXA.includes(pathname) ? <Navigate to="/caixa" replace /> : <Outlet />}
+            {restrito === null ? null : restrito && !TELAS_CAIXA.includes(pathname) ? <Navigate to="/caixa" replace /> : bloqueada ? (
+              primeira ? <Navigate to={primeira} replace /> : <div className="p-8 text-sm text-stone-500">Nenhuma opção deste módulo liberada para o seu perfil.</div>
+            ) : <Outlet />}
           </div>
           <RodapeSistema terminal={info} />
         </div>

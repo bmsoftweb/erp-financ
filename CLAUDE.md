@@ -102,3 +102,4 @@ copiado do erp-compras. Mesmo banco do ERP (`bmerp_000000`, ou o do login: `serv
   `POST /api/financ/bancos/sincronizar` com a chave de API + `X-Empresa-Id` + `X-Usuario-Id`.
 - Fase 4 feita; o teste da régua no teste-banco só roda com `COBRANCA_SIMULAR=1` no servidor e no teste. O cron de 15 min
   exige plano Pro na Vercel (no Hobby o cron é diário).
+- Perfil do Master (`sys_perfis`, por grupo): `sys_perfis.acessos` libera módulos e opções do menu só para `nivel = 'user'` (`server/moduloLiberado.ts`: `perfilLibera` e `opcoesDoPerfil`; o `/api/user` devolve `opcoes`, o `Sidebar` esconde as não liberadas e o `LayoutApp` leva a primeira liberada). Permissões (`/permissoes`) listam e gravam só os perfis do grupo da sessão.

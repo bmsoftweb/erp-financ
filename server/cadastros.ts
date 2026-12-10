@@ -279,7 +279,8 @@ export function createCadastrosRouter() {
 
   // Permissões do financeiro por perfil (os perfis são do Master: sys_perfis). Coluna marcada = a da ação (aprovar, criar…)
   r.get('/permissoes', rota(async (_req, _res, s) => {
-    const [perfis]: any = await pool.query('SELECT p.id, p.nome, (SELECT COUNT(*) FROM sys_usuarios u WHERE u.perfil_id = p.id) AS usuarios FROM sys_perfis p ORDER BY p.nome');
+    // Perfis são por grupo (sys_perfis.grupo_id): só os do grupo da sessão
+    const [perfis]: any = await pool.query('SELECT p.id, p.nome, (SELECT COUNT(*) FROM sys_usuarios u WHERE u.perfil_id = p.id) AS usuarios FROM sys_perfis p WHERE p.grupo_id = ? ORDER BY p.nome', [s.grupoId]);
     const [marcadas]: any = await pool.query(
       `SELECT pp.perfil_id, p.recurso, p.acao FROM sys_perfil_permissao pp JOIN sys_permissoes p ON p.id = pp.permissao_id
         WHERE p.modulo = 'FIN' AND ((p.acao = 'VISUALIZAR' AND pp.visualizar = 1) OR (p.acao = 'CRIAR' AND pp.criar = 1) OR (p.acao = 'EDITAR' AND pp.editar = 1)
@@ -297,7 +298,7 @@ export function createCadastrosRouter() {
     const d = validar(z.object({ chaves: z.array(z.enum(Object.keys(PERMISSOES) as [keyof typeof PERMISSOES])) }), req.body);
     const perfil = Number(req.params.perfil);
     await transacao(async (c) => {
-      const [[p]]: any = await c.query('SELECT id, nome FROM sys_perfis WHERE id = ?', [perfil]);
+      const [[p]]: any = await c.query('SELECT id, nome FROM sys_perfis WHERE id = ? AND grupo_id = ?', [perfil, s.grupoId]);
       if (!p) falha('Perfil não encontrado.', 404);
       const antes: string[] = [];
       for (const [k, x] of Object.entries(PERMISSOES)) {
