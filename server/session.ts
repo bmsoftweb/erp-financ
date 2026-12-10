@@ -1,4 +1,6 @@
-import { SessionOptions } from 'iron-session';
+import type { NextFunction, Request, Response } from 'express';
+import { getIronSession, type SessionOptions } from 'iron-session';
+import { comBanco } from './banco.js';
 
 export interface SessionData {
   userId?: number;
@@ -39,3 +41,13 @@ export const sessionOptions: SessionOptions = {
     path: '/',
   },
 };
+
+/** Antes de tudo que consulta o banco: a requisição inteira roda no banco do usuário, que o login gravou na sessão */
+export async function bancoDaSessao(req: Request, res: Response, next: NextFunction) {
+  try {
+    const s = await getIronSession<SessionData>(req, res, sessionOptions);
+    comBanco(s.isLoggedIn ? s.dbConfig?.database : null, next);
+  } catch (err) {
+    next(err);
+  }
+}

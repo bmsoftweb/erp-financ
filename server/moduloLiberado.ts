@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { getIronSession } from 'iron-session';
 import { autenticar, ErroAcesso } from './acessoErp.js';
+import { bancoAtual } from './banco.js';
 import { masterPool } from './db.js';
 import { sessionOptions, SessionData } from './session.js';
 
@@ -39,7 +40,7 @@ const cache = new Map<string, { ate: number; ok: boolean }>();
 
 /** O usuário pode usar este módulo na empresa da sessão? */
 export async function moduloLiberado(usuarioId: number, empresaId: number): Promise<boolean> {
-  const chave = `${usuarioId}:${empresaId}`;
+  const chave = `${bancoAtual()}:${usuarioId}:${empresaId}`; // o mesmo id existe em cada banco
   const c = cache.get(chave);
   if (c && c.ate > Date.now()) return c.ok;
   const ok = (await empresasComModulo(usuarioId, [empresaId])).length > 0;

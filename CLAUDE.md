@@ -5,7 +5,7 @@
 Módulo Financeiro do ERP BMsoft: contas a receber e a pagar, baixas com encargos proporcionais, rateio obrigatório
 (conta analítica × centro analítico), créditos, auditoria e período fechado. Especificação em
 `../extras/PROMPT_IMPLEMENTACAO.md` e `../extras/Escopo_Modulo_Financeiro_v0.3.pdf`. Modelo 1 (Vite + React + Express),
-copiado do erp-compras. Mesmo banco do ERP (`bmerp_000000`), aberto pelo erp-master.
+copiado do erp-compras. Mesmo banco do ERP (`bmerp_000000`, ou o do login: `server/banco.ts`, regras no CLAUDE.md do erp-master), aberto pelo erp-master.
 
 ## Estrutura
 - `server.ts` (local) e `api/index.ts` (Vercel) usam `createApp()` de `server/app.ts`. Autenticação e pesquisas em

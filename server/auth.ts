@@ -2,6 +2,8 @@ import { Router, Request, Response } from 'express';
 import { abrirSessao, ErroAcesso } from './acessoErp.js';
 import { autenticarNoModulo as autenticar } from './moduloLiberado.js';
 import { getIronSession } from 'iron-session';
+import { bancoDeQuemEntra } from './banco.js';
+import { masterPool } from './db.js';
 import { sessionOptions, SessionData } from './session.js';
 import { caixaRestrito } from './comum.js';
 import { lerConfigGrid, salvarConfigGrid, lerConfigListas, salvarConfigListas } from './config-grid.js';
@@ -32,7 +34,7 @@ const redirecionar = (res: Response, para: string) => res.redirect(302, para);
 export function createAuthRouter() {
   const router = Router();
 
-  router.get('/entrar', async (req: Request, res: Response) => {
+  router.get('/entrar', bancoDeQuemEntra(masterPool), async (req: Request, res: Response) => {
     const q = new URL(req.originalUrl, 'http://localhost').searchParams;
     const volta = voltaPermitida(q.get('volta'));
     try {
@@ -59,7 +61,7 @@ export function createAuthRouter() {
     }
   });
 
-  router.post('/login', async (req: Request, res: Response) => {
+  router.post('/login', bancoDeQuemEntra(masterPool), async (req: Request, res: Response) => {
     try {
       const body = req.body;
       const login = String(body?.login || '').trim();

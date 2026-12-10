@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import { getIronSession } from 'iron-session';
+import { bancoAtual, comBanco, lerRef } from './banco.js';
 import { sessionOptions, SessionData } from './session.js';
 
 /** Erro com status HTTP: a mensagem vai para o usuário; codigo diz à tela o que perguntar antes de repetir */
@@ -42,17 +43,21 @@ export const rotaModulo =
       const chave = process.env.FINANC_CHAVE_API;
       const bearer = /^Bearer (.+)$/.exec(String(req.headers.authorization || ''))?.[1];
       let s: SessionData;
+      let banco = bancoAtual();
       if (bearer) {
         if (!chave || chave.length < 32 || !iguais(bearer, chave)) return void res.status(401).json({ error: 'Chave de API inválida.' });
-        const empresa = Number(req.headers['x-empresa-id']);
+        // Empresa de outro banco vem como "bmerp_999999:123" (refBanco de quem chama)
+        const ref = lerRef(req.headers['x-empresa-id']);
+        const empresa = ref.id;
         if (!Number.isInteger(empresa) || empresa < 0) return void res.status(400).json({ error: 'Informe a empresa em X-Empresa-Id.' });
+        banco = ref.banco ?? banco;
         const usuario = Number(req.headers['x-usuario-id']) || undefined;
         s = { isLoggedIn: true, empresaId: empresa, userId: usuario, userName: 'sistema', role: 'sistema' };
       } else {
         s = await getIronSession<SessionData>(req, res, sessionOptions);
         if (!s.isLoggedIn) return void res.status(401).json({ error: 'Sessão expirada. Entre novamente.' });
       }
-      const r = await fn(req, res, s);
+      const r = await comBanco(banco, () => fn(req, res, s));
       if (!res.headersSent) res.json(r ?? { success: true });
     } catch (e: any) {
       responderErro(res, e);

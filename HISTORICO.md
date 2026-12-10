@@ -2,6 +2,11 @@
 
 Mais recente primeiro. PATCH a cada envio ao GitHub; MAJOR/MINOR só quando pedido.
 
+## 0.1.9 — 2026-12-10
+
+- Banco do ERP por login (server/banco.ts, igual nos módulos): login e entrada pelo Master gravam o banco do usuário na sessão e todas as rotas /api consultam esse banco.
+- Link público do boleto leva o banco no token; chamadas dos outros módulos mandam a empresa como banco:id; caches por banco.
+
 ## 0.1.8 — 2026-12-08
 
 - Acesso por módulo: o login, a entrada pelo BM-Master e a sessão já aberta conferem se o módulo está liberado para a empresa (`sys_empresas_modulos`, no BM-Master) e, para o operador, também para o usuário (`sys_usuarios_modulos`). Nada marcado = liberado; o super sempre entra.

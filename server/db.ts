@@ -1,6 +1,7 @@
 import mysql from 'mysql2/promise';
+import { bancoAtual, poolPorBanco } from './banco.js';
 
-// Mesmo banco do ERP BMsoft usado pelo Romaneio (bmerp_000000). Credenciais só pelo .env.
+// Banco do ERP BMsoft: o do usuário da requisição (server/banco.ts); fora dela, o padrão (bmerp_000000). Credenciais só pelo .env.
 for (const nome of ['MYSQL_HOST', 'MYSQL_USER', 'MYSQL_PASSWORD']) {
   if (!process.env[nome]) throw new Error(`${nome} não definido no .env.`);
 }
@@ -9,30 +10,36 @@ export const dbConfig = {
   host: process.env.MYSQL_HOST as string,
   port: parseInt(process.env.MYSQL_PORT || '3306'),
   user: process.env.MYSQL_USER as string,
-  database: process.env.MYSQL_DATABASE || 'bmerp_000000',
+  // Lido na hora: o login grava na sessão o banco do usuário
+  get database() {
+    return bancoAtual();
+  },
 };
 
-export const masterPool = mysql.createPool({
-  ...dbConfig,
-  password: process.env.MYSQL_PASSWORD,
-  // DATE volta como 'aaaa-mm-dd' (sem passar por Date/UTC); DATETIME continua Date
-  dateStrings: ['DATE'],
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-  connectTimeout: 20000,
-  enableKeepAlive: true,
-  // O MySQL derruba conexão parada (ECONNRESET): fecha as ociosas antes de serem reaproveitadas
-  maxIdle: 0,
-  idleTimeout: 20000,
+export const masterPool = poolPorBanco((database) => {
+  const p = mysql.createPool({
+    ...dbConfig,
+    database,
+    password: process.env.MYSQL_PASSWORD,
+    // DATE volta como 'aaaa-mm-dd' (sem passar por Date/UTC); DATETIME continua Date
+    dateStrings: ['DATE'],
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0,
+    connectTimeout: 20000,
+    enableKeepAlive: true,
+    // O MySQL derruba conexão parada (ECONNRESET): fecha as ociosas antes de serem reaproveitadas
+    maxIdle: 0,
+    idleTimeout: 20000,
+  });
+  // O sistema opera no horário de Brasília (UTC-3), qualquer que seja o fuso do servidor MySQL
+  p.pool.on('connection', (conn: any) => {
+    conn.query("SET time_zone = '-03:00'");
+  });
+  return p;
 });
 
-// O sistema opera no horário de Brasília (UTC-3), qualquer que seja o fuso do servidor MySQL
-masterPool.pool.on('connection', (conn: any) => {
-  conn.query("SET time_zone = '-03:00'");
-});
-
-// Um só banco para tudo: mantido como função porque as rotas já chamam getDb()
+// O masterPool já vai para o banco do usuário: mantido como função porque as rotas já chamam getDb()
 export async function getDb(): Promise<any> {
   return masterPool;
 }

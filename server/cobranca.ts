@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
-import { Router, type Request } from 'express';
+import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
+import { comBanco, lerRef, refBanco } from './banco.js';
 import { masterPool as pool, hojeSql } from './db.js';
 import { falha, iguais, rota, rotaModulo, rotaPublica } from './http.js';
 import type { SessionData } from './session.js';
@@ -35,10 +36,10 @@ const TITULO_COBRAVEL = "t.provisorio = 0 AND t.origem <> 'cartao_adquirente'";
 // ------------------------------------------------------------------ dados da mensagem
 
 /** Link público do boleto (PDF), assinado; vazio sem FINANC_URL_PUBLICA */
-const assinaturaLink = (parcela: number) => crypto.createHmac('sha256', process.env.SESSION_SECRET!).update(`boleto:${parcela}`).digest('hex').slice(0, 32);
+const assinaturaLink = (parcela: number | string) => crypto.createHmac('sha256', process.env.SESSION_SECRET!).update(`boleto:${parcela}`).digest('hex').slice(0, 32);
 const linkBoleto = (parcela: number) => {
   const base = (process.env.FINANC_URL_PUBLICA || '').replace(/\/+$/, '');
-  return base ? `${base}/api/financ/publico/boleto/${parcela}.${assinaturaLink(parcela)}` : '';
+  return base ? `${base}/api/financ/publico/boleto/${refBanco(parcela)}.${assinaturaLink(refBanco(parcela))}` : '';
 };
 
 /** Parcelas com tudo o que as variáveis pedem: valor atualizado (mesma função da baixa), boleto e Pix ativos */
@@ -493,19 +494,23 @@ export function createCobrancaRouter() {
 
   // -------- link público do boleto ({{link}}): PDF pelo BM-Bancos com o usuário que emitiu
   r.get('/publico/boleto/:token', rotaPublica(async (req, res) => {
-    const [id, ass] = String(req.params.token).split('.');
-    if (!/^\d+$/.test(id) || !ass || !iguais(ass, assinaturaLink(Number(id)))) falha('Link inválido.', 404);
+    const [ref, ass] = String(req.params.token).split('.');
+    const { id, banco } = lerRef(ref);
+    if (!Number.isInteger(id) || !ass || !iguais(ass, assinaturaLink(ref))) falha('Link inválido.', 404);
+    await comBanco(banco, () => enviarBoleto(id, res));
+  }));
+  async function enviarBoleto(id: number, res: Response) {
     const [[v]]: any = await pool.query(
       `SELECT v.boleto_id, v.empresa_id, v.usuario_id FROM fin_receber_parcela_boletos v JOIN fin_receber_parcelas p ON p.id = v.parcela_id
         WHERE v.parcela_id = ? AND v.ativo = 1 AND p.status IN ('aberta','parcial') ORDER BY v.id DESC LIMIT 1`,
-      [Number(id)],
+      [id],
     );
     if (!v?.boleto_id) falha('Este boleto não está mais disponível. Fale com a empresa.', 404);
     const pdf = await bancosBruto({ ...sistema(Number(v.empresa_id)), userId: v.usuario_id ? Number(v.usuario_id) : undefined }, `/boletos/${v.boleto_id}/pdf`);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="boleto_${v.boleto_id}.pdf"`);
     res.end(pdf);
-  }));
+  }
 
   return r;
 }

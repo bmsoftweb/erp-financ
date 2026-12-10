@@ -15,7 +15,7 @@ import { createRecebimentoRouter } from './recebimento.js';
 import { createCartaoRouter } from './cartao.js';
 import { createCobrancaRouter } from './cobranca.js';
 import { getIronSession } from 'iron-session';
-import { sessionOptions, type SessionData } from './session.js';
+import { bancoDaSessao, sessionOptions, type SessionData } from './session.js';
 import { caixaRestrito, rotaDoCaixa } from './comum.js';
 import { responderErro } from './http.js';
 
@@ -28,6 +28,7 @@ export function createApp() {
   // Corpo bruto guardado para conferir a assinatura do webhook do BM-Bancos
   app.use(express.json({ limit: '2mb', verify: (req, _res, buf) => void ((req as any).rawBody = buf) }));
 
+  app.use('/api', bancoDaSessao);
   app.use('/api', conferirModulo); // módulo liberado para a empresa e o usuário (BM-Master)
   app.use('/api', createAuthRouter());
   app.use('/api', createPesquisasRouter());
