@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 import { getIronSession } from 'iron-session';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
-import { sessionOptions, SessionData } from './session.js';
+import { sessionOptions, SessionData, VALIDADE_MANTER_S } from './session.js';
 import { masterPool, dbConfig } from './db.js';
 
 // Login do ERP, usado pela tela de login (/api/login) e pela entrada vinda do Master (/api/entrar):
@@ -86,9 +86,11 @@ export async function autenticar(login: string, senha: string): Promise<{ u: any
 }
 
 /** Abre a sessão do financeiro na filial escolhida */
-export async function abrirSessao(req: Request, res: Response, u: any, f: Filial) {
+export async function abrirSessao(req: Request, res: Response, u: any, f: Filial, manter = false) {
   await masterPool.query('UPDATE sys_usuarios SET ultimo_acesso = NOW() WHERE id = ?', [u.id]).catch(() => {});
-  const session = await getIronSession<SessionData>(req, res, sessionOptions);
+  // manter: o cookie e o selo valem 30 dias (desligado, o padrão do iron-session)
+  const opcoes = manter ? { ...sessionOptions, ttl: VALIDADE_MANTER_S, cookieOptions: { ...sessionOptions.cookieOptions, maxAge: VALIDADE_MANTER_S } } : sessionOptions;
+  const session = await getIronSession<SessionData>(req, res, opcoes);
   session.userId = Number(u.id);
   session.userName = String(u.login);
   session.empresaId = Number(f.id);
