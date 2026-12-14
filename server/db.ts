@@ -1,7 +1,7 @@
 import mysql from 'mysql2/promise';
 import { bancoAtual, poolPorBanco } from './banco.js';
 
-// Banco do ERP BMsoft: o do usuário da requisição (server/banco.ts); fora dela, o padrão (bmerp_000000). Credenciais só pelo .env.
+// Banco do ERP BMsoft: o do usuário da requisição (server/banco.ts); fora dela, o padrão (bmerp_000001). Credenciais só pelo .env.
 for (const nome of ['MYSQL_HOST', 'MYSQL_USER', 'MYSQL_PASSWORD']) {
   if (!process.env[nome]) throw new Error(`${nome} não definido no .env.`);
 }
